@@ -80,8 +80,6 @@
     html.dark .bg-rose-50 { background-color: rgba(225, 29, 72, 0.18); }
     html.dark .text-primary { color: #fb7185; }
     html.dark #btn-limpar-tudo { background-color: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
-    html.dark #backup-banner { background-color: rgba(14, 165, 233, 0.14); border-color: rgba(14, 165, 233, 0.32); }
-    html.dark #backup-banner p { color: #bae6fd; }
 
     .var-chip { padding:7px 11px; border-radius:10px; background:#FFF1F2; color:#BE123C; font-size:12px; font-weight:600; border:1px solid #FECDD3; }
     .var-chip:active { transform: scale(.96); }
@@ -215,12 +213,6 @@
       <div id="today-banner" class="hidden mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
         <p class="text-sm text-amber-800">Hoje ainda não tem evento.</p>
         <button onclick="showScreen('eventos')" class="text-sm font-semibold bg-amber-500 text-white px-3 py-2 rounded-xl shrink-0">Criar evento</button>
-      </div>
-
-      <!-- Lembrete de backup (item 4) -->
-      <div id="backup-banner" class="hidden mb-4 bg-sky-50 border border-sky-200 rounded-2xl p-4 flex items-center justify-between gap-3">
-        <p class="text-xs text-sky-900 leading-snug" id="backup-banner-txt">Faz tempo desde o último backup. Salve uma cópia de segurança.</p>
-        <button onclick="exportarBackupJSON()" class="text-xs font-semibold bg-sky-600 text-white px-3 py-2 rounded-xl shrink-0">Fazer backup</button>
       </div>
 
       <!-- Stats -->
@@ -376,27 +368,10 @@
 
     <!-- ===== SORTEIO ===== -->
     <section id="screen-sorteio" class="hidden fade-in">
-      <div class="mb-5 flex items-start justify-between gap-2">
-        <div>
-          <button onclick="showScreen('home')" class="text-sm text-slate-500 mb-2 flex items-center gap-1">← Voltar</button>
-          <h2 class="text-2xl font-bold">Sorteio</h2>
-          <p class="text-slate-500 text-sm mt-1">Sorteie entre os leads capturados</p>
-        </div>
-        <button type="button" onclick="toggleGanhadoresPassados()" id="btn-ganhadores-passados" class="mt-6 shrink-0 px-3 py-2 rounded-xl bg-white border border-slate-200 card text-xs font-semibold text-slate-700 hover:border-primary/40 transition">
-          🏆 Eventos passados
-        </button>
-      </div>
-
-      <!-- Painel expansível: ganhadores de cada evento que já ocorreu -->
-      <div id="past-winners-panel" class="hidden bg-white rounded-2xl p-4 card mb-5 border border-slate-100 fade-in">
-        <div class="flex items-center justify-between gap-2 mb-3">
-          <div>
-            <h3 class="font-semibold text-slate-800 text-sm">Ganhadores de eventos que já ocorreram</h3>
-            <p class="text-xs text-slate-400">Histórico por evento encerrado</p>
-          </div>
-          <button type="button" onclick="toggleGanhadoresPassados(false)" aria-label="Fechar histórico de ganhadores" class="text-xs text-slate-400 hover:text-slate-600 px-2 py-1 rounded-lg bg-slate-100">✕</button>
-        </div>
-        <div id="past-winners-list" class="space-y-3 max-h-80 overflow-y-auto pr-0.5"></div>
+      <div class="mb-5">
+        <button onclick="showScreen('home')" class="text-sm text-slate-500 mb-2 flex items-center gap-1">← Voltar</button>
+        <h2 class="text-2xl font-bold">Sorteio</h2>
+        <p class="text-slate-500 text-sm mt-1">Sorteie entre os leads capturados</p>
       </div>
 
       <div class="bg-white rounded-2xl p-5 card text-center mb-5">
@@ -1063,19 +1038,6 @@ Até mais!`
       document.getElementById('today-banner').classList.toggle('hidden', events.some(e => e.data === ymd(new Date())));
       const nome = (config.nome || '').trim();
       document.getElementById('greeting').textContent = nome ? `${getGreeting()}, ${nome}!` : `${getGreeting()}!`;
-
-      // Lembrete de backup (7 dias sem backup quando há dados)
-      const bkBanner = document.getElementById('backup-banner');
-      if (bkBanner) {
-        const diasSemBackup = config.lastBackupAt ? Math.floor((Date.now() - config.lastBackupAt) / 86400000) : Infinity;
-        const precisaLembrar = leads.length > 0 && diasSemBackup >= 7;
-        bkBanner.classList.toggle('hidden', !precisaLembrar);
-        if (precisaLembrar) {
-          document.getElementById('backup-banner-txt').textContent = config.lastBackupAt
-            ? `Último backup há ${diasSemBackup} dias. Salve uma cópia de segurança.`
-            : 'Você ainda não salvou um backup completo (.json) dos seus leads.';
-        }
-      }
     }
 
     function renderRecent() {
@@ -1556,7 +1518,7 @@ Até mais!`
 
       if (name === 'leads') renderLeads();
       if (name === 'eventos') { calSel = ymd(new Date()); calMonth = new Date(); eventosPage = 1; renderCalendario(); }
-      if (name === 'sorteio') { renderParticipantes(); resetSorteioUI(); renderGanhadoresPassados(); }
+      if (name === 'sorteio') { renderParticipantes(); resetSorteioUI(); }
       if (name === 'novo') {
         document.getElementById('input-nome').value = '';
         document.getElementById('input-telefone').value = '';
@@ -1677,61 +1639,6 @@ Até mais!`
     }
 
     let sorteioTimer = null;
-    let ganhadoresPassadosAberto = false;
-
-    function toggleGanhadoresPassados(forceState) {
-      ganhadoresPassadosAberto = typeof forceState === 'boolean' ? forceState : !ganhadoresPassadosAberto;
-      const panel = document.getElementById('past-winners-panel');
-      const btn = document.getElementById('btn-ganhadores-passados');
-      if (panel) panel.classList.toggle('hidden', !ganhadoresPassadosAberto);
-      if (btn) btn.classList.toggle('border-primary', ganhadoresPassadosAberto);
-      if (ganhadoresPassadosAberto) renderGanhadoresPassados();
-    }
-
-    function renderGanhadoresPassados() {
-      const listEl = document.getElementById('past-winners-list');
-      if (!listEl) return;
-
-      const todayStr = ymd(new Date());
-      const pastEvents = [...events]
-        .filter(e => e.data && e.data < todayStr)
-        .sort((a, b) => b.data.localeCompare(a.data));
-
-      if (!pastEvents.length) {
-        listEl.innerHTML = `<div class="py-6 text-center text-slate-400 text-xs">Nenhum evento anterior encontrado ainda.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = pastEvents.map(ev => {
-        const evWinners = winners
-          .map(wid => leads.find(l => l.id === wid && l.eventId === ev.id))
-          .filter(Boolean);
-
-        const winnersHtml = evWinners.length
-          ? `<div class="mt-2 space-y-1.5">` + evWinners.map(w => `
-              <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900/60 border border-slate-100 rounded-xl px-3 py-2">
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-slate-800 truncate">🏆 ${esc(w.nome)}</p>
-                  <p class="text-[11px] text-slate-500">${esc(w.telefone)}</p>
-                </div>
-                <button type="button" data-wa-past-win="${w.id}" data-ev-nome="${esc(ev.nome)}" class="shrink-0 text-[11px] font-medium bg-green-50 text-green-600 px-2.5 py-1.5 rounded-lg">
-                  WhatsApp
-                </button>
-              </div>
-            `).join('') + `</div>`
-          : `<p class="mt-1.5 text-xs text-slate-400">Nenhum ganhador registrado neste evento.</p>`;
-
-        return `
-          <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-xs font-bold text-slate-800 truncate">${esc(ev.nome)}</p>
-              <span class="text-[11px] font-medium text-slate-500 shrink-0">${fmtBR(ev.data)}</span>
-            </div>
-            ${winnersHtml}
-          </div>
-        `;
-      }).join('');
-    }
 
     // Sorteio usa a mesma chave canônica phoneKey() (Item 2)
     function poolSorteio() {
@@ -1770,7 +1677,6 @@ Até mais!`
       winners = winners.filter(w => !ids.includes(w));
       save({ winners: true });
       resetSorteioUI();
-      if (ganhadoresPassadosAberto) renderGanhadoresPassados();
     }
 
     function realizarSorteio() {
@@ -1795,7 +1701,6 @@ Até mais!`
         result.innerHTML = `<div class="text-4xl mb-3">🎉</div><p class="text-sm text-accent font-semibold mb-1">Ganhador(a)!</p><p class="text-2xl font-bold text-slate-900">${esc(w.nome)}</p><p class="text-slate-500 mb-4">${esc(w.telefone)}</p><button data-wa-win="${w.id}" class="bg-green-500 text-white px-5 py-2.5 rounded-xl text-sm font-medium">Avisar no WhatsApp</button>`;
         btn.disabled = pool.length < 2;
         renderWinners();
-        if (ganhadoresPassadosAberto) renderGanhadoresPassados();
         toast(`Parabéns ${w.nome}!`);
       }, 80);
     }
@@ -2156,16 +2061,22 @@ Até mais!`
       showScreen('home');
     }
 
-    // Confirmação explícita depois do backup antes de apagar tudo (Item 3)
+    // Opção de backup oferecida somente na hora de limpar os leads
     async function limparTudo() {
-      if (!confirm('Passo 1 de 2: Vamos baixar um backup completo (.json) e a planilha antes de apagar todos os leads e eventos. Continuar?')) return;
-      if (leads.length || events.length) {
+      if (!leads.length && !events.length) {
+        toast('Não há leads ou eventos para limpar');
+        return;
+      }
+      const querBackup = confirm('Deseja exportar um backup (.json + planilha) antes de limpar os leads e eventos?\n\n• OK: baixar backup primeiro e depois confirmar a limpeza\n• Cancelar: limpar diretamente sem baixar backup');
+      if (querBackup) {
         await fazerBackup();
-        const confirmou = confirm('Passo 2 de 2: O arquivo de backup foi salvo no seu aparelho?\n\nClique em OK SOMENTE se o arquivo já estiver salvo para apagar tudo permanentemente.');
+        const confirmou = confirm('Backup gerado. Deseja apagar todos os leads e eventos agora?');
         if (!confirmou) {
-          toast('Operação cancelada. Seus dados continuam salvos.');
+          toast('Limpeza cancelada. Seus dados foram mantidos.');
           return;
         }
+      } else if (!confirm('Tem certeza de que deseja apagar todos os leads e eventos? Essa ação não pode ser desfeita.')) {
+        return;
       }
       leads = [];
       winners = [];
@@ -2211,12 +2122,11 @@ Até mais!`
       if (e.key === 'Enter') { e.preventDefault(); criarEvento(); }
     });
     document.addEventListener('click', e => {
-      const b = e.target.closest('[data-wa],[data-wa-win],[data-wa-past-win],[data-del],[data-edit],[data-day],[data-ev-open],[data-ev-pdf],[data-ev-del]');
+      const b = e.target.closest('[data-wa],[data-wa-win],[data-del],[data-edit],[data-day],[data-ev-open],[data-ev-pdf],[data-ev-del]');
       if (!b) return;
       const d = b.dataset;
       if (d.wa) enviarLead(d.wa, 'lead');
       else if (d.waWin) enviarLead(d.waWin, 'ganhador');
-      else if (d.waPastWin) enviarLead(d.waPastWin, 'ganhador', d.evNome || '');
       else if (d.del) excluirLead(d.del);
       else if (d.edit) editarLead(d.edit);
       else if (d.day) selecionarDia(d.day);
