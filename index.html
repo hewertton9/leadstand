@@ -14,6 +14,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -404,8 +405,8 @@
           Salvar Configurações
         </button>
 
-        <button onclick="exportarPlanilha()" class="w-full py-3 text-slate-700 text-sm font-medium border border-slate-200 rounded-xl bg-white">
-          📊 Exportar planilha (CSV)
+        <button onclick="exportarExcel()" class="w-full py-3 text-slate-700 text-sm font-medium border border-slate-200 rounded-xl bg-white">
+          📗 Exportar planilha (Excel)
         </button>
 
         <button onclick="limparTudo()" class="w-full py-3 text-red-600 text-sm font-medium border border-red-200 rounded-xl bg-red-50">
@@ -1296,16 +1297,164 @@ Até mais!`
       return `"${t.replace(/"/g, '""')}"`;
     }
 
+
+    // ===== Excel formatado (logo, cores do app, filtros) =====
+    async function exportarExcel(forcar) {
+      if (!leads.length) { toast('Nenhum lead para exportar'); return false; }
+      if (!window.ExcelJS) { toast('Excel indisponível: abra o app com internet uma vez'); return false; }
+      try {
+      const PRIMARY = 'FFE11D48', DARK = 'FF0F172A', GRAY = 'FF64748B', SOFT = 'FFF8FAFC', LINE = 'FFE2E8F0';
+      const now = new Date();
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'LeadStand';
+      const ws = wb.addWorksheet('Leads', { views: [{ state: 'frozen', ySplit: 8, showGridLines: false }] });
+
+      const cols = [
+        ['Evento', 26], ['Data do evento', 14], ['Nome', 28], ['Telefone', 17], ['Recorrente', 13],
+        ['Resultado', 13], ['Valor', 15], ['Cadastrado em', 18], ['Ganhador', 11], ['Outros eventos', 40]
+      ];
+      ws.columns = cols.map(c => ({ width: c[1] }));
+      const nCols = cols.length;
+
+      const list = [...leads].sort((a, b) => {
+        const ea = events.find(e => e.id === a.eventId) || {}, eb = events.find(e => e.id === b.eventId) || {};
+        return (eb.data || '').localeCompare(ea.data || '') || a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
+      });
+      const vendas = list.filter(l => l.resultado === 'Venda');
+
+      // Cabeçalho: logo + títulos
+      [1, 2, 3].forEach(r => ws.getRow(r).height = 24);
+      const logo = await preparePdfLogo(config.logo, 42, 18);
+      let tituloCol = 1;
+      if (logo) {
+        try {
+          const m = /^data:image\/(\w+);base64,(.*)$/.exec(logo.dataUrl);
+          const ext = m ? (m[1] === 'jpg' ? 'jpeg' : m[1]) : 'png';
+          const id = wb.addImage({ base64: m ? m[2] : logo.dataUrl, extension: ext });
+          ws.addImage(id, { tl: { col: 0.1, row: 0.15 }, ext: { width: Math.round(logo.w * 3.78), height: Math.round(logo.h * 3.78) } });
+          tituloCol = 2;
+        } catch (e) {}
+      }
+      const empresa = (config.imob || '').trim();
+      const t1 = ws.getCell(1, tituloCol);
+      t1.value = empresa || 'LeadStand';
+      t1.font = { name: 'Calibri', size: 11, bold: true, color: { argb: PRIMARY } };
+      const t2 = ws.getCell(2, tituloCol);
+      t2.value = 'Relatório de Leads';
+      t2.font = { name: 'Calibri', size: 16, bold: true, color: { argb: DARK } };
+      const t3 = ws.getCell(3, tituloCol);
+      t3.value = 'Gerado em ' + fmtBR(ymd(now)) + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      t3.font = { name: 'Calibri', size: 9, color: { argb: GRAY } };
+      for (let c = 1; c <= nCols; c++) ws.getCell(4, c).border = { top: { style: 'thin', color: { argb: LINE } } };
+
+      // Balões de resumo
+      const resumo = [
+        ['LEADS', list.length],
+        ['RECORRENTES', list.filter(l => vezesLead(l) > 1).length],
+        ['AGENDADOS', list.filter(l => l.resultado === 'Agendado').length],
+        ['VENDAS', vendas.length],
+        ['VALOR TOTAL', brl(vendas.reduce((t, l) => t + (l.valor || 0), 0))]
+      ];
+      const colsResumo = [1, 3, 4, 6, 7];
+      resumo.forEach((r, i) => {
+        const c = colsResumo[i];
+        const lab = ws.getCell(5, c), val = ws.getCell(6, c);
+        lab.value = r[0]; val.value = r[1];
+        lab.font = { name: 'Calibri', size: 8, bold: true, color: { argb: GRAY } };
+        val.font = { name: 'Calibri', size: 13, bold: true, color: { argb: i === 1 ? 'FFB45309' : DARK } };
+        [lab, val].forEach(x => {
+          x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SOFT } };
+          x.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+          x.border = { left: { style: 'thin', color: { argb: LINE } }, right: { style: 'thin', color: { argb: LINE } },
+                       top: i >= 0 && x === lab ? { style: 'thin', color: { argb: LINE } } : undefined,
+                       bottom: x === val ? { style: 'thin', color: { argb: LINE } } : undefined };
+        });
+      });
+      ws.getRow(6).height = 22;
+
+      // Cabeçalho da tabela
+      const head = ws.getRow(8);
+      head.height = 22;
+      cols.forEach((c, i) => {
+        const cell = head.getCell(i + 1);
+        cell.value = c[0];
+        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: PRIMARY } };
+        cell.alignment = { vertical: 'middle', horizontal: i === 6 ? 'right' : 'left', indent: 1 };
+      });
+
+      // Linhas
+      list.forEach((l, idx) => {
+        const e = events.find(x => x.id === l.eventId) || {};
+        const v = vezesLead(l);
+        const outros = historicoLead(l.telefone, l.eventId, l.id).map(h => h.nome + ' (' + fmtBR(h.data) + ')').join(' | ');
+        const row = ws.addRow([
+          e.nome || '', e.data ? fmtBR(e.data) : '', l.nome, l.telefone, v > 1 ? `Sim (${v}x)` : '',
+          l.resultado || 'Pendente', l.valor ? Number(l.valor) : null,
+          new Date(l.createdAt).toLocaleString('pt-BR'), winners.includes(l.id) ? 'Sim' : '', outros
+        ]);
+        row.height = 19;
+        row.eachCell({ includeEmpty: true }, (cell, c) => {
+          cell.font = { name: 'Calibri', size: 10, color: { argb: DARK } };
+          cell.alignment = { vertical: 'middle', horizontal: c === 7 ? 'right' : 'left', indent: 1, wrapText: c === 10 };
+          cell.border = { bottom: { style: 'thin', color: { argb: LINE } } };
+          if (idx % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SOFT } };
+        });
+        row.getCell(4).numFmt = '@';
+        row.getCell(7).numFmt = '"R$" #,##0.00';
+        const rec = row.getCell(5);
+        if (v > 1) {
+          rec.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFB45309' } };
+          rec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+        }
+        const res = row.getCell(6);
+        if (l.resultado === 'Venda') res.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF15803D' } };
+        else if (l.resultado === 'Agendado') res.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFB45309' } };
+        else res.font = { name: 'Calibri', size: 10, color: { argb: GRAY } };
+      });
+
+      // "Outros eventos" fica recolhida; um clique no [+] acima da coluna abre
+      ws.properties.outlineLevelCol = 1;
+      const colOutros = ws.getColumn(nCols);
+      colOutros.outlineLevel = 1;
+      colOutros.hidden = true;
+      ws.getColumn(nCols + 1).width = 4;
+      const dica = ws.getCell(7, 1);
+      dica.value = 'Dica: clique no [+] acima das letras das colunas para ver em quais eventos cada lead recorrente já esteve.';
+      dica.font = { name: 'Calibri', size: 8, italic: true, color: { argb: GRAY } };
+
+      ws.autoFilter = { from: { row: 8, column: 1 }, to: { row: 8 + list.length, column: nCols } };
+      ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+      ws.headerFooter = { oddFooter: '&LLeadStand&RPágina &P de &N' };
+
+      const buf = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      await entregarArquivo(blob, `leads_todos_eventos_${ymd(now)}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', forcar);
+      return true;
+      } catch (e) {
+        console.error(e);
+        toast('Não foi possível gerar o Excel');
+        return false;
+      }
+    }
+
     function exportarPlanilha(forcar) {
-      if (!leads.length) { toast('Nenhum lead para exportar'); return; }
+      if (!leads.length) { toast('Nenhum lead para exportar'); return false; }
       const rows = [
-        ['Evento', 'Data do evento', 'Nome', 'Telefone', 'Resultado', 'Valor', 'Cadastrado em', 'Ganhador', 'Recorrente', 'Outros eventos'],
-        ...leads.map(l => { const e = events.find(x => x.id === l.eventId) || {}; return [e.nome || '', e.data ? fmtBR(e.data) : '', l.nome, l.telefone, l.resultado || 'Pendente', l.valor ? brl(l.valor) : '', new Date(l.createdAt).toLocaleString('pt-BR'), winners.includes(l.id) ? 'Sim' : '', vezesLead(l) > 1 ? `Sim (${vezesLead(l)}x)` : '', historicoLead(l.telefone, l.eventId, l.id).map(h => h.nome + ' (' + fmtBR(h.data) + ')').join(' | ')]; })
+        ['Evento', 'Data do evento', 'Nome', 'Telefone', 'Resultado', 'Valor', 'Cadastrado em', 'Ganhador', 'Recorrente'],
+        ...leads.map(l => { const e = events.find(x => x.id === l.eventId) || {}; return [e.nome || '', e.data ? fmtBR(e.data) : '', l.nome, l.telefone, l.resultado || 'Pendente', l.valor ? brl(l.valor) : '', new Date(l.createdAt).toLocaleString('pt-BR'), winners.includes(l.id) ? 'Sim' : '', vezesLead(l) > 1 ? `Sim (${vezesLead(l)}x)` : '']; })
       ];
       const csv = rows.map(r => r.map(csvCell).join(';')).join('\n');
       const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
       const slug = 'todos_eventos';
       entregarArquivo(blob, `leads_${slug}_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;', forcar);
+      return true;
+    }
+
+    // backup antes de apagar: Excel; sem conexão (biblioteca não carregou) ou se falhar, CSV
+    async function fazerBackup() {
+      if (window.ExcelJS && await exportarExcel(true)) return 'Excel';
+      return exportarPlanilha(true) ? 'CSV' : null;
     }
 
     function precisaOnboarding() {
@@ -1364,9 +1513,12 @@ Até mais!`
       showScreen('home');
     }
 
-    function limparTudo() {
-      if (!confirm('Tem certeza? Todos os leads E eventos serão apagados (uma planilha de backup será baixada antes, se houver leads).')) return;
-      if (leads.length) exportarPlanilha(true);
+    async function limparTudo() {
+      if (!confirm('Tem certeza? Todos os leads E eventos serão apagados (um backup será baixado antes: Excel, ou CSV se estiver sem internet).')) return;
+      if (leads.length) {
+        const tipo = await fazerBackup();
+        if (!tipo) { toast('Backup falhou. Nada foi apagado.'); return; }
+      }
       leads = [];
       winners = [];
       events = [];
