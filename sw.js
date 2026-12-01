@@ -1,5 +1,4 @@
-
-const CACHE = 'leadstand-v12';
+const CACHE = 'leadstand-v13';
 
 // Se a rede demorar mais que isso, abre pelo cache (Wi-Fi ruim em evento)
 const REDE_TIMEOUT = 4000;
@@ -20,37 +19,56 @@ const LOCAL = [
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './icon-maskable-512.png',
   './apple-touch-icon.png'
 ];
 
-const CDN = [
-  'https://cdn.tailwindcss.com',
+const CDN_CORS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'
+  'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'
 ];
 
-// Instala a nova versão
+const CDN_OPAQUE = [
+  'https://cdn.tailwindcss.com/3.4.17'
+];
+
+// Instala a nova versão: falha se os arquivos locais essenciais não baixarem
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE).then(async cache => {
       await Promise.all(
         LOCAL.map(async url => {
+          const response = await fetch(url, { cache: 'reload' });
+          if (!response || !response.ok) {
+            throw new Error('Falha ao baixar arquivo essencial: ' + url);
+          }
+          await cache.put(url, response);
+        })
+      );
+
+      // Bibliotecas do cdnjs: só guarda se a resposta vier válida (response.ok)
+      await Promise.all(
+        CDN_CORS.map(async url => {
           try {
-            const response = await fetch(url, { cache: 'reload' });
-            if (response.ok) {
+            const response = await fetch(url, { mode: 'cors' });
+            if (response && response.ok) {
               await cache.put(url, response);
             }
           } catch (error) {
-            console.warn('Não foi possível atualizar:', url);
+            console.warn('Não foi possível pré-carregar CDN:', url);
           }
         })
       );
 
+      // Tailwind CDN (sem CORS garantido)
       await Promise.all(
-        CDN.map(async url => {
+        CDN_OPAQUE.map(async url => {
           try {
             const response = await fetch(url, { mode: 'no-cors' });
-            await cache.put(url, response);
+            if (response && (response.ok || response.type === 'opaque')) {
+              await cache.put(url, response);
+            }
           } catch (error) {}
         })
       );
@@ -94,7 +112,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetchComTimeout(request, REDE_TIMEOUT, { cache: 'no-store' })
         .then(response => {
-          if (response.ok) {
+          if (response && response.ok) {
             const copy = response.clone();
             event.waitUntil(
               caches.open(CACHE).then(cache => cache.put('./index.html', copy))
@@ -117,7 +135,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetchComTimeout(request, REDE_TIMEOUT)
         .then(response => {
-          if (response.ok) {
+          if (response && response.ok) {
             const copy = response.clone();
             event.waitUntil(
               caches.open(CACHE).then(cache => cache.put(request, copy))
@@ -130,10 +148,16 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // Recursos externos (CDNs): guarda apenas respostas válidas (ok) ou opacas do Tailwind
   event.respondWith(
     caches.match(request).then(hit => {
-      return hit || fetch(request).then(response => {
-        if (response.ok || response.type === 'opaque') {
+      if (hit) return hit;
+      return fetch(request).then(response => {
+        const isCdnjs = url.hostname === 'cdnjs.cloudflare.com';
+        const podeGuardar = isCdnjs
+          ? (response && response.ok)
+          : (response && (response.ok || response.type === 'opaque'));
+        if (podeGuardar) {
           const copy = response.clone();
           event.waitUntil(
             caches.open(CACHE).then(cache => cache.put(request, copy))
