@@ -1321,8 +1321,8 @@ Até mais!`
       const ws = wb.addWorksheet('Leads', { views: [{ state: 'frozen', ySplit: 8, showGridLines: false }] });
 
       const cols = [
-        ['Evento', 26], ['Data do evento', 14], ['Nome', 28], ['Telefone', 17], ['Recorrente', 13],
-        ['Resultado', 13], ['Valor', 15], ['Cadastrado em', 18], ['Ganhador', 11], ['Outros eventos', 40]
+        ['Evento', 26], ['Data do evento', 14], ['Nome', 28], ['Telefone', 17], ['Recorrente', 20],
+        ['Resultado', 13], ['Valor', 15], ['Cadastrado em', 18], ['Ganhador', 11]
       ];
       ws.columns = cols.map(c => ({ width: c[1] }));
       const nCols = cols.length;
@@ -1394,20 +1394,46 @@ Até mais!`
         cell.alignment = { vertical: 'middle', horizontal: i === 6 ? 'right' : 'left', indent: 1 };
       });
 
+      // Aba "Histórico": fonte das listas suspensas e consulta completa
+      const wh = wb.addWorksheet('Histórico', { views: [{ state: 'frozen', ySplit: 1, showGridLines: false }] });
+      wh.columns = [{ width: 28 }, { width: 17 }, { width: 28 }, { width: 14 }, { width: 13 }, { width: 50, hidden: true }];
+      ['Lead', 'Telefone', 'Evento anterior', 'Data', 'Resultado', 'Detalhe'].forEach((t, i) => {
+        const c = wh.getRow(1).getCell(i + 1);
+        c.value = t;
+        c.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: PRIMARY } };
+        c.alignment = { vertical: 'middle', indent: 1 };
+      });
+      wh.getRow(1).height = 22;
+
       // Linhas
       list.forEach((l, idx) => {
         const e = events.find(x => x.id === l.eventId) || {};
         const v = vezesLead(l);
-        const outros = historicoLead(l.telefone, l.eventId, l.id).map(h => h.nome + ' (' + fmtBR(h.data) + ')').join(' | ');
+        const hist = historicoLead(l.telefone, l.eventId, l.id);
+        let faixaHist = null;
+        if (hist.length) {
+          const ini = wh.rowCount + 1;
+          [...hist].reverse().forEach(h => {
+            const r = wh.addRow([l.nome, l.telefone, h.nome, fmtBR(h.data), h.resultado || 'Pendente', `${h.nome} · ${fmtBR(h.data)} · ${h.resultado || 'Pendente'}`]);
+            r.eachCell({ includeEmpty: true }, c => {
+              c.font = { name: 'Calibri', size: 10, color: { argb: DARK } };
+              c.alignment = { vertical: 'middle', indent: 1 };
+              c.border = { bottom: { style: 'thin', color: { argb: LINE } } };
+            });
+            r.getCell(2).numFmt = '@';
+          });
+          faixaHist = `'Histórico'!$F$${ini}:$F$${wh.rowCount}`;
+        }
         const row = ws.addRow([
-          e.nome || '', e.data ? fmtBR(e.data) : '', l.nome, l.telefone, v > 1 ? `Sim (${v}x)` : '',
+          e.nome || '', e.data ? fmtBR(e.data) : '', l.nome, l.telefone, v > 1 ? `Recorrente (${v}x) ▾` : '',
           l.resultado || 'Pendente', l.valor ? Number(l.valor) : null,
-          new Date(l.createdAt).toLocaleString('pt-BR'), winners.includes(l.id) ? 'Sim' : '', outros
+          new Date(l.createdAt).toLocaleString('pt-BR'), winners.includes(l.id) ? 'Sim' : ''
         ]);
         row.height = 19;
         row.eachCell({ includeEmpty: true }, (cell, c) => {
           cell.font = { name: 'Calibri', size: 10, color: { argb: DARK } };
-          cell.alignment = { vertical: 'middle', horizontal: c === 7 ? 'right' : 'left', indent: 1, wrapText: c === 10 };
+          cell.alignment = { vertical: 'middle', horizontal: c === 7 ? 'right' : 'left', indent: 1 };
           cell.border = { bottom: { style: 'thin', color: { argb: LINE } } };
           if (idx % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SOFT } };
         });
@@ -1417,6 +1443,13 @@ Até mais!`
         if (v > 1) {
           rec.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFB45309' } };
           rec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+          if (faixaHist) {
+            rec.dataValidation = {
+              type: 'list', allowBlank: true, formulae: [faixaHist],
+              showErrorMessage: false, showInputMessage: true,
+              promptTitle: 'Eventos anteriores', prompt: 'Clique na setinha ▾ ao lado da célula para ver os eventos.'
+            };
+          }
         }
         const res = row.getCell(6);
         if (l.resultado === 'Venda') res.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF15803D' } };
@@ -1424,14 +1457,8 @@ Até mais!`
         else res.font = { name: 'Calibri', size: 10, color: { argb: GRAY } };
       });
 
-      // "Outros eventos" fica recolhida; um clique no [+] acima da coluna abre
-      ws.properties.outlineLevelCol = 1;
-      const colOutros = ws.getColumn(nCols);
-      colOutros.outlineLevel = 1;
-      colOutros.hidden = true;
-      ws.getColumn(nCols + 1).width = 4;
       const dica = ws.getCell(7, 1);
-      dica.value = 'Dica: clique no [+] acima das letras das colunas para ver em quais eventos cada lead recorrente já esteve.';
+      dica.value = 'Dica: clique em uma célula "Recorrente" e depois na setinha ▾ para ver os eventos em que o lead já esteve. A aba "Histórico" traz a lista completa.';
       dica.font = { name: 'Calibri', size: 8, italic: true, color: { argb: GRAY } };
 
       ws.autoFilter = { from: { row: 8, column: 1 }, to: { row: 8 + list.length, column: nCols } };
