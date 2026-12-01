@@ -71,6 +71,11 @@
     html.dark #today-banner { background-color: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.35); }
     html.dark #today-banner p { color: #fde68a; }
   
+    .badge-rec { display:inline-flex; align-items:center; gap:2px; font-size:10px; font-weight:600; line-height:1; padding:3px 6px; border-radius:999px; background:#FEF3C7; color:#B45309; white-space:nowrap; }
+    html.dark .badge-rec { background: rgba(245,158,11,.18); color:#fde68a; }
+    #aviso-recorrente { background:#FEF3C7; color:#92400E; }
+    html.dark #aviso-recorrente { background: rgba(245,158,11,.14); color:#fde68a; }
+
     /* ===== Splash / intro ===== */
     #splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0B1120;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center;padding:24px;overflow:hidden;transition:opacity .6s ease}
     #splash::before{content:'';position:absolute;width:140vmax;height:140vmax;left:50%;top:42%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(225,29,72,.28),rgba(225,29,72,0) 70%);animation:spGlow 4s ease-in-out infinite}
@@ -237,6 +242,7 @@
         <div>
           <label for="input-telefone" class="block text-sm font-medium text-slate-700 mb-1.5">Telefone (WhatsApp)</label>
           <input type="tel" id="input-telefone" placeholder="(43) 99999-9999" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base" inputmode="numeric" autocomplete="off" />
+          <p id="aviso-recorrente" class="hidden mt-2 text-xs font-medium rounded-lg px-3 py-2"></p>
         </div>
         <div id="edit-extra" class="hidden"><div class="grid grid-cols-2 gap-3">
           <div><label for="input-resultado" class="block text-sm font-medium text-slate-700 mb-1.5">Resultado</label>
@@ -722,7 +728,7 @@ Até mais!`
       el.innerHTML = recent.map(l => `
         <div class="px-4 py-3 flex items-center justify-between">
           <div>
-            <p class="font-medium text-slate-800">${esc(l.nome)}</p>
+            <p class="font-medium text-slate-800 flex items-center gap-1.5">${esc(l.nome)} ${badgeRecorrente(l)}</p>
             <p class="text-sm text-slate-500">${esc(l.telefone)}</p>
           </div>
           <button data-wa="${l.id}" aria-label="Abrir WhatsApp" class="w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center">
@@ -748,7 +754,7 @@ Até mais!`
       el.innerHTML = filtered.map(l => `
         <div class="bg-white rounded-2xl p-4 card flex items-center justify-between fade-in">
           <div class="flex-1 min-w-0">
-            <p class="font-medium text-slate-800 truncate">${esc(l.nome)}</p>
+            <p class="font-medium text-slate-800 flex items-center gap-1.5 min-w-0"><span class="truncate">${esc(l.nome)}</span> ${badgeRecorrente(l)}</p>
             <p class="text-sm text-slate-500">${esc(l.telefone)}</p>
             <p class="text-xs text-slate-400 mt-0.5">${new Date(l.createdAt).toLocaleString('pt-BR')} · <span class="font-medium ${l.resultado === 'Venda' ? 'text-green-600' : l.resultado === 'Agendado' ? 'text-amber-600' : ''}">${esc(l.resultado || 'Pendente')}</span>${l.valor ? ' · ' + brl(l.valor) : ''}</p>
           </div>
@@ -781,6 +787,7 @@ Até mais!`
     }
 
     function updatePreview() {
+      atualizarAvisoRecorrente();
       const nome = document.getElementById('input-nome')?.value || 'Nome';
       const msg = fill(config.mensagem, nome);
       document.getElementById('msg-preview').textContent = msg;
@@ -805,6 +812,52 @@ Até mais!`
     function fmtBR(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
     function curEvent() { return events.find(e => e.id === currentEventId) || null; }
     function evLeads() { return leads.filter(l => l.eventId === currentEventId); }
+    // ===== Lead recorrente (mesmo telefone em outros eventos) =====
+    // chave estável: só dígitos, sem 55 e sem o 9º dígito
+    // ("(43) 99999-1234" e "(43) 9999-1234" contam como o mesmo número)
+    function phoneKey(tel) {
+      let n = onlyNumbers(tel || '');
+      if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
+      if (n.length === 11 && n[2] === '9') n = n.slice(0, 2) + n.slice(3);
+      return n;
+    }
+
+    // eventos DIFERENTES do atual em que esse telefone já apareceu
+    function historicoLead(tel, eventIdAtual, ignoreId) {
+      const key = phoneKey(tel);
+      if (key.length < 10) return [];
+      const vistos = new Map();
+      leads.forEach(l => {
+        if (l.id === ignoreId || l.eventId === eventIdAtual) return;
+        if (phoneKey(l.telefone) !== key) return;
+        const ev = events.find(e => e.id === l.eventId);
+        if (ev) vistos.set(ev.id, { nome: ev.nome, data: ev.data, resultado: l.resultado });
+      });
+      return [...vistos.values()].sort((a, b) => a.data.localeCompare(b.data));
+    }
+
+    // total de eventos em que a pessoa já esteve, contando o atual (2 = "2x")
+    function vezesLead(l) { return historicoLead(l.telefone, l.eventId, l.id).length + 1; }
+
+    function badgeRecorrente(l) {
+      const n = vezesLead(l);
+      return n > 1 ? `<span class="badge-rec">🔁 ${n}x</span>` : '';
+    }
+
+    function atualizarAvisoRecorrente() {
+      const el = document.getElementById('aviso-recorrente');
+      if (!el) return;
+      const tel = document.getElementById('input-telefone').value;
+      const hist = historicoLead(tel, currentEventId, editingId);
+      if (!hist.length) { el.classList.add('hidden'); el.textContent = ''; return; }
+      const ult = hist[hist.length - 1];
+      const ultTxt = ult.nome + ' (' + fmtBR(ult.data) + ')';
+      el.textContent = hist.length === 1
+        ? `🔁 Lead recorrente! Já esteve em: ${ultTxt}`
+        : `🔁 Lead recorrente! Já esteve em ${hist.length} eventos. Último: ${ultTxt}`;
+      el.classList.remove('hidden');
+    }
+
     function brl(n) { return 'R$ ' + Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function parseValor(v) {
       v = String(v).trim(); if (!v) return 0;
@@ -980,11 +1033,11 @@ Até mais!`
       // Balões de informações compactos
       const cards = [
         ['LEADS', String(list.length)],
+        ['RECORRENTES', String(list.filter(l => vezesLead(l) > 1).length)],
         ['AGENDADOS', String(list.filter(l => l.resultado === 'Agendado').length)],
         ['VENDAS', String(vendas.length)],
         ['VALOR TOTAL', brl(vendas.reduce((t, l) => t + (l.valor || 0), 0))],
-        ['GERADO EM', fmtBR(ymd(now))],
-        ['HORA', now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })]
+        ['GERADO EM', fmtBR(ymd(now)) + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })]
       ];
       const cw = (W - 2 * M - 6) / 3, ch = 15.5, gap = 3, topCards = 43;
       cards.forEach((c, i) => {
@@ -1008,8 +1061,14 @@ Até mais!`
         startY: tableStartY,
         margin: { left: M, right: M, bottom: 22 },
         theme: 'plain',
-        head: [['Nome', 'Telefone', 'Resultado', 'Valor']],
-        body: list.map(l => [pdfTxt(l.nome), l.telefone, l.resultado || 'Pendente', l.valor ? brl(l.valor) : '-']),
+        head: [['Nome', 'Telefone', 'Histórico', 'Resultado', 'Valor']],
+        body: list.map(l => { const v = vezesLead(l); return [pdfTxt(l.nome), l.telefone, v > 1 ? `Recorrente (${v}x)` : '-', l.resultado || 'Pendente', l.valor ? brl(l.valor) : '-']; }),
+        didParseCell: d => {
+          if (d.section === 'body' && d.column.index === 2 && String(d.cell.raw).startsWith('Recorrente')) {
+            d.cell.styles.textColor = [180, 83, 9];
+            d.cell.styles.fontStyle = 'bold';
+          }
+        },
         styles: { fontSize: 8, cellPadding: 2.2, textColor: [15, 23, 42] },
         headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: 'bold' },
         alternateRowStyles: { fillColor: [248, 250, 252] }
@@ -1104,6 +1163,7 @@ Até mais!`
       if (dup && !confirm(`Esse telefone já está cadastrado (${dup.nome}). Salvar mesmo assim?`)) return;
 
       const wasEditing = !!editingId;
+      const histAnt = wasEditing ? [] : historicoLead(telefone, currentEventId, null);
       let lead = wasEditing ? leads.find(l => l.id === editingId) : null;
       if (lead) { lead.nome = nome; lead.telefone = telefone; lead.resultado = document.getElementById('input-resultado').value; lead.valor = parseValor(document.getElementById('input-valor').value); }
       else {
@@ -1112,7 +1172,7 @@ Até mais!`
       }
       const ok = save();
       updateStats();
-      if (ok) toast(wasEditing ? 'Lead atualizado!' : 'Lead salvo!');
+      if (ok) toast(wasEditing ? 'Lead atualizado!' : (histAnt.length ? `🔁 Lead salvo! Recorrente (${histAnt.length + 1}x)` : 'Lead salvo!'));
 
       // síncrono, dentro do gesto do usuário (evita bloqueio de popup no celular)
       if (openWA && !wasEditing && ok) abrirWhatsApp(lead.telefone, fill(config.mensagem, lead.nome));
@@ -1239,8 +1299,8 @@ Até mais!`
     function exportarPlanilha(forcar) {
       if (!leads.length) { toast('Nenhum lead para exportar'); return; }
       const rows = [
-        ['Evento', 'Data do evento', 'Nome', 'Telefone', 'Resultado', 'Valor', 'Cadastrado em', 'Ganhador'],
-        ...leads.map(l => { const e = events.find(x => x.id === l.eventId) || {}; return [e.nome || '', e.data ? fmtBR(e.data) : '', l.nome, l.telefone, l.resultado || 'Pendente', l.valor ? brl(l.valor) : '', new Date(l.createdAt).toLocaleString('pt-BR'), winners.includes(l.id) ? 'Sim' : '']; })
+        ['Evento', 'Data do evento', 'Nome', 'Telefone', 'Resultado', 'Valor', 'Cadastrado em', 'Ganhador', 'Recorrente', 'Outros eventos'],
+        ...leads.map(l => { const e = events.find(x => x.id === l.eventId) || {}; return [e.nome || '', e.data ? fmtBR(e.data) : '', l.nome, l.telefone, l.resultado || 'Pendente', l.valor ? brl(l.valor) : '', new Date(l.createdAt).toLocaleString('pt-BR'), winners.includes(l.id) ? 'Sim' : '', vezesLead(l) > 1 ? `Sim (${vezesLead(l)}x)` : '', historicoLead(l.telefone, l.eventId, l.id).map(h => h.nome + ' (' + fmtBR(h.data) + ')').join(' | ')]; })
       ];
       const csv = rows.map(r => r.map(csvCell).join(';')).join('\n');
       const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -1321,6 +1381,7 @@ Até mais!`
     // ================== INIT ==================
     document.getElementById('input-telefone')?.addEventListener('input', e => {
       e.target.value = formatPhone(e.target.value);
+      atualizarAvisoRecorrente();
     });
     document.getElementById('input-nome')?.addEventListener('input', updatePreview);
     document.getElementById('onb-logo')?.addEventListener('change', e => lerImagemLogo(e.target.files?.[0], 'onb'));
