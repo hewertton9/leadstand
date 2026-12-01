@@ -11,10 +11,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="LeadStand" />
   <meta name="theme-color" content="#E11D48" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+  <!-- Tailwind fixado na versão 3.4.17; jsPDF e ExcelJS são carregados sob demanda na primeira exportação -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -35,11 +33,11 @@
     .card { box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
     .btn-primary { background: linear-gradient(135deg, #E11D48, #BE123C); }
     .btn-primary:active { transform: scale(0.98); }
-    .fade-in { animation: fadeIn 0.3s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px rgba(225,29,72,0.15); }
 
-    /* ===== Dark mode ===== */
+    /* ===== Dark mode (inclui ajustes para botões/alertas verdes, vermelhos e âmbar) ===== */
     html.dark body.bg-slate-50 { background-color: #090d16; color: #e2e8f0; }
     html.dark #onboarding { background-color: #090d16; color: #e2e8f0; }
     html.dark #app-header,
@@ -68,6 +66,23 @@
     html.dark input,
     html.dark textarea,
     html.dark select { background-color: #1e293b; color: #f8fafc; border-color: #334155; }
+
+    /* Botões e superfícies coloridas no modo escuro */
+    html.dark .bg-green-50 { background-color: rgba(16, 185, 129, 0.16); }
+    html.dark .text-green-600 { color: #34d399; }
+    html.dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.16); }
+    html.dark .text-red-500,
+    html.dark .text-red-600 { color: #fca5a5; }
+    html.dark .border-red-200 { border-color: rgba(239, 68, 68, 0.35); }
+    html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.16); }
+    html.dark .text-amber-800,
+    html.dark .text-amber-600 { color: #fcd34d; }
+    html.dark .bg-rose-50 { background-color: rgba(225, 29, 72, 0.18); }
+    html.dark .text-primary { color: #fb7185; }
+    html.dark #btn-limpar-tudo { background-color: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    html.dark #backup-banner { background-color: rgba(14, 165, 233, 0.14); border-color: rgba(14, 165, 233, 0.32); }
+    html.dark #backup-banner p { color: #bae6fd; }
+
     .var-chip { padding:7px 11px; border-radius:10px; background:#FFF1F2; color:#BE123C; font-size:12px; font-weight:600; border:1px solid #FECDD3; }
     .var-chip:active { transform: scale(.96); }
     html.dark .var-chip { background: rgba(244,63,94,.14); color:#fda4af; border-color: rgba(244,63,94,.3); }
@@ -82,29 +97,31 @@
     html.dark .badge-rec { background: rgba(245,158,11,.18); color:#fde68a; }
     #aviso-recorrente { background:#FEF3C7; color:#92400E; }
     html.dark #aviso-recorrente { background: rgba(245,158,11,.14); color:#fde68a; }
+    #aviso-tel { background:#FEF3C7; color:#92400E; }
+    html.dark #aviso-tel { background: rgba(245,158,11,.14); color:#fde68a; }
 
-    /* ===== Splash / intro ===== */
-    #splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0B1120;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center;padding:24px;overflow:hidden;transition:opacity .6s ease}
-    #splash::before{content:'';position:absolute;width:140vmax;height:140vmax;left:50%;top:42%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(225,29,72,.28),rgba(225,29,72,0) 70%);animation:spGlow 4s ease-in-out infinite}
+    /* ===== Splash / intro (mais rápida: ~1.2s) ===== */
+    #splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0B1120;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center;padding:24px;overflow:hidden;transition:opacity .35s ease}
+    #splash::before{content:'';position:absolute;width:140vmax;height:140vmax;left:50%;top:42%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(225,29,72,.28),rgba(225,29,72,0) 70%);animation:spGlow 3s ease-in-out infinite}
     #splash::after{content:'';position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 120%,rgba(99,102,241,.25),transparent 60%)}
     #splash.out{opacity:0;pointer-events:none}
-    #splash.out .sp-wrap{transform:scale(1.06);opacity:0}
-    .sp-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;transition:transform .6s ease,opacity .5s ease}
-    .sp-logo{width:104px;height:104px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset,0 24px 60px rgba(225,29,72,.45);animation:spPop .9s cubic-bezier(.2,1.2,.3,1) both}
+    #splash.out .sp-wrap{transform:scale(1.04);opacity:0}
+    .sp-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;transition:transform .35s ease,opacity .3s ease}
+    .sp-logo{width:96px;height:96px;border-radius:26px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset,0 24px 60px rgba(225,29,72,.45);animation:spPop .45s cubic-bezier(.2,1.2,.3,1) both}
     .sp-logo img{width:100%;height:100%;object-fit:cover;display:block}
-    .sp-title{margin:30px 0 0;font-size:34px;font-weight:300;letter-spacing:.02em;animation:spTrack 1s ease .7s both}
+    .sp-title{margin:24px 0 0;font-size:32px;font-weight:300;letter-spacing:.02em;animation:spTrack .5s ease .2s both}
     .sp-title b{font-weight:800;color:#FB7185}
-    .sp-line{width:0;height:1px;margin:16px 0 14px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:spLine .9s ease 1.1s forwards}
-    .sp-tag{margin:0;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:rgba(255,255,255,.65);animation:spUp .7s ease 1.3s both}
-    .sp-sub{margin:22px 0 0;font-size:13px;color:rgba(255,255,255,.5);min-height:1em;animation:spUp .7s ease 1.6s both}
-    .sp-foot{position:absolute;z-index:1;bottom:max(36px,env(safe-area-inset-bottom));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;animation:spUp .7s ease 1.4s both}
+    .sp-line{width:0;height:1px;margin:14px 0 12px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:spLine .45s ease .35s forwards}
+    .sp-tag{margin:0;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:rgba(255,255,255,.65);animation:spUp .4s ease .45s both}
+    .sp-sub{margin:18px 0 0;font-size:13px;color:rgba(255,255,255,.5);min-height:1em;animation:spUp .4s ease .55s both}
+    .sp-foot{position:absolute;z-index:1;bottom:max(32px,env(safe-area-inset-bottom));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;animation:spUp .4s ease .45s both}
     .sp-bar{width:132px;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
-    .sp-bar i{display:block;height:100%;background:linear-gradient(90deg,#FB7185,#E11D48);transform-origin:left;animation:spBar 2.4s cubic-bezier(.4,0,.2,1) .3s both}
+    .sp-bar i{display:block;height:100%;background:linear-gradient(90deg,#FB7185,#E11D48);transform-origin:left;animation:spBar 1.05s cubic-bezier(.4,0,.2,1) .1s both}
     .sp-imob{margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.4)}
-    @keyframes spPop{from{opacity:0;transform:scale(.7) translateY(10px)}to{opacity:1;transform:none}}
-    @keyframes spTrack{from{opacity:0;letter-spacing:.3em;transform:translateY(8px)}to{opacity:1;letter-spacing:.02em;transform:none}}
+    @keyframes spPop{from{opacity:0;transform:scale(.75) translateY(8px)}to{opacity:1;transform:none}}
+    @keyframes spTrack{from{opacity:0;letter-spacing:.22em;transform:translateY(6px)}to{opacity:1;letter-spacing:.02em;transform:none}}
     @keyframes spLine{to{width:160px}}
-    @keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    @keyframes spUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
     @keyframes spBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
     @keyframes spGlow{0%,100%{opacity:.7;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
     @media (prefers-reduced-motion:reduce){#splash *,#splash::before{animation:none!important}#splash .sp-line{width:160px}}
@@ -123,7 +140,15 @@
     </div>
     <div class="sp-foot"><div class="sp-bar"><i></i></div><p class="sp-imob" id="splash-imob"></p></div>
   </div>
-  <script>try{if(sessionStorage.getItem('ls_splash')){document.getElementById('splash').remove();}}catch(e){}</script>
+  <script>
+    // Pula a splash se já foi vista na sessão ou nos últimos 30 minutos
+    try {
+      const last = Number(localStorage.getItem('ls_splash_ts') || 0);
+      if (sessionStorage.getItem('ls_splash') || (Date.now() - last < 30 * 60 * 1000)) {
+        document.getElementById('splash').remove();
+      }
+    } catch (e) {}
+  </script>
 
   <!-- ========== HEADER ========== -->
   <header id="app-header" class="bg-white border-b border-slate-100 sticky top-0 z-40">
@@ -149,11 +174,11 @@
       <div class="bg-white rounded-2xl p-5 card space-y-4">
         <div>
           <label for="onb-nome" class="block text-sm font-medium text-slate-700 mb-1.5">Seu nome</label>
-          <input type="text" id="onb-nome" placeholder="Ex: Maria Silva" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base" autocomplete="name" />
+          <input type="text" id="onb-nome" autocapitalize="words" placeholder="Ex: Maria Silva" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base" autocomplete="name" />
         </div>
         <div>
           <label for="onb-imob" class="block text-sm font-medium text-slate-700 mb-1.5">Empresa <span class="text-slate-400 font-normal">(opcional)</span></label>
-          <input type="text" id="onb-imob" placeholder="Ex: Minha Imobiliária" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base" />
+          <input type="text" id="onb-imob" autocapitalize="words" placeholder="Ex: Minha Imobiliária" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base" />
         </div>
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1.5">Logo da empresa <span class="text-slate-400 font-normal">(opcional · sai no PDF)</span></label>
@@ -191,6 +216,13 @@
         <p class="text-sm text-amber-800">Hoje ainda não tem evento.</p>
         <button onclick="showScreen('eventos')" class="text-sm font-semibold bg-amber-500 text-white px-3 py-2 rounded-xl shrink-0">Criar evento</button>
       </div>
+
+      <!-- Lembrete de backup (item 4) -->
+      <div id="backup-banner" class="hidden mb-4 bg-sky-50 border border-sky-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+        <p class="text-xs text-sky-900 leading-snug" id="backup-banner-txt">Faz tempo desde o último backup. Salve uma cópia de segurança.</p>
+        <button onclick="exportarBackupJSON()" class="text-xs font-semibold bg-sky-600 text-white px-3 py-2 rounded-xl shrink-0">Fazer backup</button>
+      </div>
+
       <!-- Stats -->
       <div class="grid grid-cols-2 gap-3 mb-5">
         <div class="bg-white rounded-2xl p-4 card">
@@ -244,11 +276,12 @@
       <div class="bg-white rounded-2xl p-5 card space-y-4">
         <div>
           <label for="input-nome" class="block text-sm font-medium text-slate-700 mb-1.5">Nome completo</label>
-          <input type="text" id="input-nome" placeholder="Ex: Maria Silva" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base" autocomplete="off" />
+          <input type="text" id="input-nome" autocapitalize="words" placeholder="Ex: Maria Silva" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base" autocomplete="off" />
         </div>
         <div>
           <label for="input-telefone" class="block text-sm font-medium text-slate-700 mb-1.5">Telefone (WhatsApp)</label>
           <input type="tel" id="input-telefone" placeholder="(43) 99999-9999" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base" inputmode="numeric" autocomplete="off" />
+          <div id="aviso-tel" class="hidden mt-2 px-3 py-2 text-xs font-medium rounded-lg"></div>
           <div id="aviso-recorrente" class="hidden mt-2 text-xs font-medium rounded-lg overflow-hidden"></div>
         </div>
         <div id="edit-extra" class="hidden"><div class="grid grid-cols-2 gap-3">
@@ -288,11 +321,14 @@
       </div>
 
       <div class="mb-4">
-        <input type="search" id="search-leads" placeholder="Buscar por nome ou telefone..." class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-base" oninput="renderLeads()" />
+        <input type="search" id="search-leads" placeholder="Buscar por nome ou telefone..." class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-base" oninput="onSearchLeadsInput()" />
       </div>
 
       <div id="leads-list" class="space-y-2">
         <!-- filled by JS -->
+      </div>
+      <div id="leads-more-wrap" class="hidden mt-3">
+        <button type="button" onclick="mostrarMaisLeads()" id="btn-leads-more" class="w-full py-3 rounded-xl bg-white border border-slate-200 card text-sm font-semibold text-slate-700"></button>
       </div>
     </section>
 
@@ -319,7 +355,7 @@
           <p class="text-sm font-semibold text-slate-800">Novo evento</p>
           <span id="novo-ev-dia-badge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-rose-50 text-primary"></span>
         </div>
-        <input id="ev-nome" type="text" aria-label="Nome do evento" placeholder="Nome do evento (ex: Feira de Imóveis)" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base" />
+        <input id="ev-nome" type="text" autocapitalize="words" aria-label="Nome do evento" placeholder="Nome do evento (ex: Feira de Imóveis)" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base" />
         <button onclick="criarEvento()" class="btn-primary w-full text-white font-semibold py-3 rounded-xl">+ Criar evento</button>
       </div>
 
@@ -339,7 +375,30 @@
     </section>
 
     <!-- ===== SORTEIO ===== -->
-    
+    <section id="screen-sorteio" class="hidden fade-in">
+      <div class="mb-5 flex items-start justify-between gap-2">
+        <div>
+          <button onclick="showScreen('home')" class="text-sm text-slate-500 mb-2 flex items-center gap-1">← Voltar</button>
+          <h2 class="text-2xl font-bold">Sorteio</h2>
+          <p class="text-slate-500 text-sm mt-1">Sorteie entre os leads capturados</p>
+        </div>
+        <button type="button" onclick="toggleGanhadoresPassados()" id="btn-ganhadores-passados" class="mt-6 shrink-0 px-3 py-2 rounded-xl bg-white border border-slate-200 card text-xs font-semibold text-slate-700 hover:border-primary/40 transition">
+          🏆 Eventos passados
+        </button>
+      </div>
+
+      <!-- Painel expansível: ganhadores de cada evento que já ocorreu -->
+      <div id="past-winners-panel" class="hidden bg-white rounded-2xl p-4 card mb-5 border border-slate-100 fade-in">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-semibold text-slate-800 text-sm">Ganhadores de eventos que já ocorreram</h3>
+            <p class="text-xs text-slate-400">Histórico por evento encerrado</p>
+          </div>
+          <button type="button" onclick="toggleGanhadoresPassados(false)" aria-label="Fechar histórico de ganhadores" class="text-xs text-slate-400 hover:text-slate-600 px-2 py-1 rounded-lg bg-slate-100">✕</button>
+        </div>
+        <div id="past-winners-list" class="space-y-3 max-h-80 overflow-y-auto pr-0.5"></div>
+      </div>
+
       <div class="bg-white rounded-2xl p-5 card text-center mb-5">
         <div id="sorteio-result" class="py-8">
           <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center">
@@ -386,11 +445,11 @@
         <div class="bg-white rounded-2xl p-5 card space-y-4">
           <div>
             <label for="cfg-nome" class="block text-sm font-medium text-slate-700 mb-1.5">Seu nome</label>
-            <input type="text" id="cfg-nome" oninput="cfgMsgAtualiza('mensagem');cfgMsgAtualiza('ganhador')" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50" placeholder="Seu nome" />
+            <input type="text" id="cfg-nome" autocapitalize="words" oninput="cfgMsgAtualiza('mensagem');cfgMsgAtualiza('ganhador')" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50" placeholder="Seu nome" />
           </div>
           <div>
             <label for="cfg-imob" class="block text-sm font-medium text-slate-700 mb-1.5">Nome da empresa (opcional)</label>
-            <input type="text" id="cfg-imob" oninput="cfgMsgAtualiza('mensagem');cfgMsgAtualiza('ganhador')" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50" placeholder="Ex: Minha Empresa" />
+            <input type="text" id="cfg-imob" autocapitalize="words" oninput="cfgMsgAtualiza('mensagem');cfgMsgAtualiza('ganhador')" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50" placeholder="Ex: Minha Empresa" />
           </div>
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1.5">Logo da empresa <span class="text-slate-400 font-normal">(opcional · sai no PDF)</span></label>
@@ -431,11 +490,38 @@
           Salvar Configurações
         </button>
 
-        <button onclick="exportarExcel()" class="w-full py-3 text-slate-700 text-sm font-medium border border-slate-200 rounded-xl bg-white">
-          📗 Exportar planilha (Excel)
-        </button>
+        <!-- Exportação Excel (evento atual ou todos) -->
+        <div class="bg-white rounded-2xl p-4 card space-y-2.5">
+          <p class="text-sm font-semibold text-slate-800">📗 Exportar planilha (Excel)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportarExcel(false, 'atual')" class="py-2.5 px-3 text-slate-700 text-xs font-semibold border border-slate-200 rounded-xl bg-slate-50">
+              Evento atual
+            </button>
+            <button type="button" onclick="exportarExcel(false, 'todos')" class="py-2.5 px-3 text-slate-700 text-xs font-semibold border border-slate-200 rounded-xl bg-slate-50">
+              Todos os eventos
+            </button>
+          </div>
+        </div>
 
-        <button onclick="limparTudo()" class="w-full py-3 text-red-600 text-sm font-medium border border-red-200 rounded-xl bg-red-50">
+        <!-- Backup completo (.json) e Restauração -->
+        <div class="bg-white rounded-2xl p-4 card space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p class="text-sm font-semibold text-slate-800">💾 Backup completo (.json)</p>
+            <span id="last-backup-label" class="text-[11px] text-slate-400"></span>
+          </div>
+          <p class="text-xs text-slate-500">Salva leads, eventos, ganhadores, configurações e logo para restaurar ou trocar de celular.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportarBackupJSON()" class="py-2.5 px-3 text-slate-700 text-xs font-semibold border border-slate-200 rounded-xl bg-slate-50">
+              ⬇️ Salvar backup
+            </button>
+            <label for="input-restore-json" class="py-2.5 px-3 text-slate-700 text-xs font-semibold border border-slate-200 rounded-xl bg-slate-50 text-center cursor-pointer">
+              ⬆️ Restaurar backup
+            </label>
+            <input type="file" id="input-restore-json" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+
+        <button id="btn-limpar-tudo" onclick="limparTudo()" class="w-full py-3 text-red-600 text-sm font-medium border border-red-200 rounded-xl bg-red-50">
           Limpar todos os leads
         </button>
       </div>
@@ -466,9 +552,43 @@
   </nav>
 
   <!-- Toast -->
-  <div id="toast" role="status" aria-live="polite" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm px-5 py-2.5 rounded-full shadow-lg opacity-0 transition-all duration-300 z-50 pointer-events-none"></div>
+  <div id="toast" role="status" aria-live="polite" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm px-5 py-2.5 rounded-full shadow-lg opacity-0 transition-all duration-300 z-50 pointer-events-none text-center max-w-[90vw]"></div>
 
   <script>
+    // ================== CARREGAMENTO SOB DEMANDA DE BIBLIOTECAS (ITEM 7) ==================
+    const loadedScripts = new Map();
+    function loadScriptOnce(src) {
+      if (loadedScripts.has(src)) return loadedScripts.get(src);
+      const p = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.crossOrigin = 'anonymous';
+        s.onload = () => resolve();
+        s.onerror = () => {
+          loadedScripts.delete(src);
+          reject(new Error('Falha ao carregar ' + src));
+        };
+        document.head.appendChild(s);
+      });
+      loadedScripts.set(src, p);
+      return p;
+    }
+
+    async function ensurePdfLibs() {
+      if (window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API?.autoTable) return true;
+      toast('Preparando gerador de PDF...');
+      await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+      return !!(window.jspdf && window.jspdf.jsPDF);
+    }
+
+    async function ensureExcelLib() {
+      if (window.ExcelJS) return true;
+      toast('Preparando gerador de Excel...');
+      await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+      return !!window.ExcelJS;
+    }
+
     // ================== STATE ==================
     let toastTimer;
     function load(key, fallback) {
@@ -488,6 +608,7 @@
       autoWA: true,
       darkMode: false,
       onboarded: false,
+      lastBackupAt: 0,
       msgGanhador: `🎉 Parabéns, [Nome]! Você foi o(a) ganhador(a) do sorteio no [Evento]! Sou [SeuNome] e vou te passar os detalhes para retirar o seu prêmio. 😊`,
       nome: '',
       imob: '',
@@ -502,24 +623,52 @@ Até mais!`
     };
 
     config = { ...defaultConfig, ...config };
-    // migração: quem já tinha nome configurado não vê onboarding de novo
     if (!config.onboarded && config.nome && config.nome !== 'Você') config.onboarded = true;
 
+    function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function fmtBR(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
+
     // migração: leads antigos viram eventos (um por dia)
+    let migrated = false;
     leads.forEach(l => {
       if (!l.eventId) {
         const day = ymd(new Date(l.createdAt));
         if (!events.some(e => e.id === 'm' + day)) events.push({ id: 'm' + day, nome: config.evento || 'Evento', data: day });
         l.eventId = 'm' + day;
+        migrated = true;
       }
-      if (!l.resultado) l.resultado = 'Pendente';
+      if (!l.resultado) { l.resultado = 'Pendente'; migrated = true; }
     });
     const hoje = ymd(new Date());
     const evAtual = events.find(e => e.id === currentEventId);
     const evHoje = events.filter(e => e.data === hoje);
     if (evHoje.length && !(evAtual && evAtual.data === hoje)) currentEventId = evHoje[evHoje.length - 1].id;
     else if (!evAtual) currentEventId = ([...events].sort((a, b) => b.data.localeCompare(a.data))[0] || {}).id || null;
-    save();
+
+    // ================== SALVAMENTO INCREMENTAL (ITEM 9) ==================
+    // Invalida o índice de recorrência apenas quando leads/events mudam
+    let phoneIndexCache = null;
+    function invalidatePhoneIndex() { phoneIndexCache = null; }
+
+    function save(parts) {
+      // Se parts não for informado, grava todas as coleções; caso contrário, só o que mudou
+      const all = !parts;
+      if (all || parts.leads || parts.events) invalidatePhoneIndex();
+      try {
+        if (all || parts.leads) localStorage.setItem('leadstand_leads', JSON.stringify(leads));
+        if (all || parts.config) localStorage.setItem('leadstand_config', JSON.stringify(config));
+        if (all || parts.winners) localStorage.setItem('leadstand_winners', JSON.stringify(winners));
+        if (all || parts.events) localStorage.setItem('leadstand_events', JSON.stringify(events));
+        if (all || parts.current) localStorage.setItem('leadstand_current', JSON.stringify(currentEventId));
+        return true;
+      } catch (e) {
+        toast('⚠️ Não foi possível salvar neste aparelho! Exporte um backup agora.');
+        return false;
+      }
+    }
+
+    if (migrated) save({ leads: true, events: true, current: true });
+    else save({ current: true });
 
     function applyDarkMode() {
       const enabled = !!config.darkMode;
@@ -533,34 +682,24 @@ Até mais!`
     function toggleDarkMode(enabled) {
       config.darkMode = !!enabled;
       applyDarkMode();
-      save();
+      save({ config: true });
       toast(config.darkMode ? 'Modo escuro ativado' : 'Modo claro ativado');
     }
 
     applyDarkMode();
 
     // ================== UTILS ==================
-    function save() {
-      try {
-        localStorage.setItem('leadstand_leads', JSON.stringify(leads));
-        localStorage.setItem('leadstand_config', JSON.stringify(config));
-        localStorage.setItem('leadstand_winners', JSON.stringify(winners));
-        localStorage.setItem('leadstand_events', JSON.stringify(events));
-        localStorage.setItem('leadstand_current', JSON.stringify(currentEventId));
-        return true;
-      } catch (e) {
-        toast('⚠️ Não foi possível salvar neste aparelho! Exporte a planilha agora.');
-        return false;
-      }
-    }
-
     function toast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('opacity-0');
       t.classList.add('opacity-100');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { t.classList.remove('opacity-100'); t.classList.add('opacity-0'); }, 2200);
+      toastTimer = setTimeout(() => { t.classList.remove('opacity-100'); t.classList.add('opacity-0'); }, 2400);
+    }
+
+    function cleanSpaces(str) {
+      return String(str || '').replace(/\s+/g, ' ').trim();
     }
 
     function formatPhone(value) {
@@ -573,6 +712,50 @@ Até mais!`
       return `(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`;
     }
 
+    // Chave canônica única para recorrência, duplicados e sorteio (Item 2)
+    function phoneKey(tel) {
+      let n = onlyNumbers(tel || '');
+      if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
+      n = n.replace(/^0+/, '');
+      if (n.length === 11 && n[2] === '9') n = n.slice(0, 2) + n.slice(3);
+      return n;
+    }
+
+    // Validação não bloqueante de DDD e 9º dígito (Item 13)
+    const DDDS_VALIDOS = new Set([
+      '11','12','13','14','15','16','17','18','19',
+      '21','22','24','27','28',
+      '31','32','33','34','35','37','38',
+      '41','42','43','44','45','46','47','48','49',
+      '51','53','54','55',
+      '61','62','63','64','65','66','67','68','69',
+      '71','73','74','75','77','79',
+      '81','82','83','84','85','86','87','88','89',
+      '91','92','93','94','95','96','97','98','99'
+    ]);
+
+    function atualizarAvisoTelefone() {
+      const el = document.getElementById('aviso-tel');
+      if (!el) return;
+      let n = onlyNumbers(document.getElementById('input-telefone')?.value || '');
+      if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
+      n = n.replace(/^0+/, '');
+      const avisos = [];
+      if (n.length >= 2 && !DDDS_VALIDOS.has(n.slice(0, 2))) {
+        avisos.push(`DDD (${n.slice(0, 2)}) não é um DDD brasileiro padrão.`);
+      }
+      if (n.length === 11 && n[2] !== '9') {
+        avisos.push('Número com 11 dígitos geralmente começa com 9 após o DDD.');
+      }
+      if (!avisos.length) {
+        el.classList.add('hidden');
+        el.textContent = '';
+      } else {
+        el.textContent = '⚠️ ' + avisos.join(' ') + ' (você pode salvar mesmo assim)';
+        el.classList.remove('hidden');
+      }
+    }
+
     function esc(v) {
       return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
@@ -581,7 +764,6 @@ Até mais!`
     const VAR_CANON = { nome: 'Nome', seunome: 'SeuNome', imob: 'Imob', empresa: 'Empresa', evento: 'Evento' };
     const VAR_CHIPS = [['Nome', 'Nome do lead'], ['SeuNome', 'Seu nome'], ['Empresa', 'Empresa'], ['Evento', 'Evento']];
 
-    // corrige erros comuns: [nome], [ Nome ], {Nome} -> [Nome]
     function normalizarVars(t) {
       return String(t || '').replace(/[\[{]\s*(nome|seunome|imob|empresa|evento)\s*[\]}]/gi, (_, k) => '[' + VAR_CANON[k.toLowerCase()] + ']');
     }
@@ -624,11 +806,14 @@ Até mais!`
       else { warn.classList.add('hidden'); warn.innerHTML = ''; }
     }
 
+    let chipsRendered = false;
     function renderVarChips() {
+      if (chipsRendered) return;
       document.querySelectorAll('[data-chips]').forEach(box => {
         const alvo = box.getAttribute('data-chips');
         box.innerHTML = VAR_CHIPS.map(([k, lab]) => `<button type="button" class="var-chip" onclick="inserirVar('${alvo}','[${k}]')">+ ${lab}</button>`).join('');
       });
+      chipsRendered = true;
     }
 
     function inserirVar(id, v) {
@@ -800,6 +985,68 @@ Até mais!`
       });
     }
 
+    // ================== ÍNDICE DE RECORRÊNCIA EM O(1) (ITEM 1) ==================
+    function getPhoneIndex() {
+      if (phoneIndexCache) return phoneIndexCache;
+      const evMap = new Map(events.map(e => [e.id, e]));
+      const idx = new Map();
+      for (let i = 0; i < leads.length; i++) {
+        const l = leads[i];
+        const key = phoneKey(l.telefone);
+        if (key.length < 10) continue;
+        let bucket = idx.get(key);
+        if (!bucket) {
+          bucket = [];
+          idx.set(key, bucket);
+        }
+        const ev = evMap.get(l.eventId);
+        bucket.push({
+          leadId: l.id,
+          eventId: l.eventId,
+          nome: ev ? ev.nome : 'Evento',
+          data: ev ? ev.data : '',
+          resultado: l.resultado || 'Pendente',
+          hasEvent: !!ev
+        });
+      }
+      phoneIndexCache = idx;
+      return idx;
+    }
+
+    // eventos DIFERENTES do atual em que esse telefone já apareceu (usando índice)
+    function historicoLead(tel, eventIdAtual, ignoreId) {
+      const key = phoneKey(tel);
+      if (key.length < 10) return [];
+      const bucket = getPhoneIndex().get(key);
+      if (!bucket || !bucket.length) return [];
+      const vistos = new Map();
+      for (let i = 0; i < bucket.length; i++) {
+        const item = bucket[i];
+        if (item.leadId === ignoreId || item.eventId === eventIdAtual || !item.hasEvent) continue;
+        vistos.set(item.eventId, { nome: item.nome, data: item.data, resultado: item.resultado });
+      }
+      return [...vistos.values()].sort((a, b) => a.data.localeCompare(b.data));
+    }
+
+    function vezesLead(l) {
+      const key = phoneKey(l.telefone);
+      if (key.length < 10) return 1;
+      const bucket = getPhoneIndex().get(key);
+      if (!bucket || bucket.length <= 1) return 1;
+      const evIds = new Set();
+      if (l.eventId) evIds.add(l.eventId);
+      for (let i = 0; i < bucket.length; i++) {
+        const item = bucket[i];
+        if (item.leadId !== l.id && item.hasEvent) evIds.add(item.eventId);
+      }
+      return evIds.size;
+    }
+
+    function badgeRecorrente(l) {
+      const n = vezesLead(l);
+      return n > 1 ? `<span class="badge-rec">🔁 ${n}x</span>` : '';
+    }
+
     // ================== RENDER ==================
     function updateStats() {
       const n = evLeads().length;
@@ -809,10 +1056,32 @@ Até mais!`
       document.getElementById('part-count').textContent = n;
     }
 
+    function renderHomeHeader() {
+      const ev = curEvent();
+      document.getElementById('event-name').textContent = ev ? ev.nome : 'Nenhum evento';
+      document.getElementById('event-date').textContent = ev ? fmtBR(ev.data) : '';
+      document.getElementById('today-banner').classList.toggle('hidden', events.some(e => e.data === ymd(new Date())));
+      const nome = (config.nome || '').trim();
+      document.getElementById('greeting').textContent = nome ? `${getGreeting()}, ${nome}!` : `${getGreeting()}!`;
+
+      // Lembrete de backup (7 dias sem backup quando há dados)
+      const bkBanner = document.getElementById('backup-banner');
+      if (bkBanner) {
+        const diasSemBackup = config.lastBackupAt ? Math.floor((Date.now() - config.lastBackupAt) / 86400000) : Infinity;
+        const precisaLembrar = leads.length > 0 && diasSemBackup >= 7;
+        bkBanner.classList.toggle('hidden', !precisaLembrar);
+        if (precisaLembrar) {
+          document.getElementById('backup-banner-txt').textContent = config.lastBackupAt
+            ? `Último backup há ${diasSemBackup} dias. Salve uma cópia de segurança.`
+            : 'Você ainda não salvou um backup completo (.json) dos seus leads.';
+        }
+      }
+    }
+
     function renderRecent() {
-      const leads = evLeads();
+      const evList = evLeads();
       const el = document.getElementById('recent-list');
-      const recent = [...leads].reverse().slice(0, 5);
+      const recent = evList.slice(-5).reverse();
       if (!recent.length) {
         el.innerHTML = `<div class="px-4 py-8 text-center text-slate-400 text-sm">Nenhum lead capturado ainda</div>`;
         return;
@@ -830,21 +1099,27 @@ Até mais!`
       `).join('');
     }
 
-    function renderLeads() {
-      const leads = evLeads();
-      const q = norm(document.getElementById('search-leads')?.value || '');
-      document.getElementById('leads-evento').textContent = curEvent() ? curEvent().nome + ' · ' + fmtBR(curEvent().data) : 'Nenhum evento selecionado';
-      const filtered = leads.filter(l =>
-        norm(l.nome).includes(q) || l.telefone.includes(q) || (onlyNumbers(q) && onlyNumbers(l.telefone).includes(onlyNumbers(q)))
-      ).reverse();
+    // Paginação de 50 leads + debounce na busca (Item 8)
+    const LEADS_PAGE_SIZE = 50;
+    let leadsVisibleLimit = LEADS_PAGE_SIZE;
+    let searchDebounceTimer = null;
 
-      const el = document.getElementById('leads-list');
-      if (!filtered.length) {
-        el.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm">Nenhum lead encontrado</div>`;
-        return;
-      }
-      el.innerHTML = filtered.map(l => `
-        <div class="bg-white rounded-2xl p-4 card flex items-center justify-between fade-in">
+    function onSearchLeadsInput() {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        leadsVisibleLimit = LEADS_PAGE_SIZE;
+        renderLeads();
+      }, 150);
+    }
+
+    function mostrarMaisLeads() {
+      leadsVisibleLimit += LEADS_PAGE_SIZE;
+      renderLeads(true);
+    }
+
+    function renderLeadCardHtml(l, animate) {
+      return `
+        <div class="bg-white rounded-2xl p-4 card flex items-center justify-between ${animate ? 'fade-in' : ''}">
           <div class="flex-1 min-w-0">
             <p class="font-medium text-slate-800 flex items-center gap-1.5 min-w-0"><span class="truncate">${esc(l.nome)}</span> ${badgeRecorrente(l)}</p>
             <p class="text-sm text-slate-500">${esc(l.telefone)}</p>
@@ -860,17 +1135,52 @@ Até mais!`
             </button>
           </div>
         </div>
-      `).join('');
+      `;
+    }
+
+    function renderLeads(keepLimit) {
+      if (!keepLimit) leadsVisibleLimit = LEADS_PAGE_SIZE;
+      const evList = evLeads();
+      const q = norm(document.getElementById('search-leads')?.value || '');
+      const qNum = onlyNumbers(q);
+      document.getElementById('leads-evento').textContent = curEvent() ? curEvent().nome + ' · ' + fmtBR(curEvent().data) : 'Nenhum evento selecionado';
+      const filtered = evList.filter(l =>
+        !q || norm(l.nome).includes(q) || l.telefone.includes(q) || (qNum && onlyNumbers(l.telefone).includes(qNum))
+      ).reverse();
+
+      const el = document.getElementById('leads-list');
+      const moreWrap = document.getElementById('leads-more-wrap');
+      const moreBtn = document.getElementById('btn-leads-more');
+
+      if (!filtered.length) {
+        el.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm">Nenhum lead encontrado</div>`;
+        moreWrap?.classList.add('hidden');
+        return;
+      }
+
+      const slice = filtered.slice(0, leadsVisibleLimit);
+      const animate = slice.length <= 25;
+      el.innerHTML = slice.map(l => renderLeadCardHtml(l, animate)).join('');
+
+      const restantes = filtered.length - slice.length;
+      if (moreWrap && moreBtn) {
+        if (restantes > 0) {
+          moreWrap.classList.remove('hidden');
+          moreBtn.textContent = `Mostrar mais (${Math.min(LEADS_PAGE_SIZE, restantes)} de ${restantes} restantes)`;
+        } else {
+          moreWrap.classList.add('hidden');
+        }
+      }
     }
 
     function renderParticipantes() {
-      const leads = evLeads();
+      const evList = evLeads();
       const el = document.getElementById('participantes-list');
-      if (!leads.length) {
+      if (!evList.length) {
         el.innerHTML = `<div class="px-4 py-6 text-center text-slate-400">Nenhum participante</div>`;
         return;
       }
-      el.innerHTML = leads.map(l => `
+      el.innerHTML = evList.map(l => `
         <div class="px-4 py-2.5 flex justify-between">
           <span class="font-medium">${esc(l.nome)}</span>
           <span class="text-slate-500">${esc(l.telefone)}</span>
@@ -885,6 +1195,7 @@ Até mais!`
       document.getElementById('msg-preview').textContent = msg;
     }
 
+    // Chamado APENAS ao abrir Configurações ou salvar (Item 10)
     function loadConfigUI() {
       applyDarkMode();
       document.getElementById('cfg-nome').value = config.nome || '';
@@ -895,46 +1206,17 @@ Até mais!`
       renderVarChips();
       cfgMsgAtualiza('mensagem');
       cfgMsgAtualiza('ganhador');
-      document.getElementById('event-name').textContent = curEvent() ? curEvent().nome : 'Nenhum evento';
-      document.getElementById('event-date').textContent = curEvent() ? fmtBR(curEvent().data) : '';
-      document.getElementById('today-banner').classList.toggle('hidden', events.some(e => e.data === ymd(new Date())));
-      const nome = (config.nome || '').trim();
-      document.getElementById('greeting').textContent = nome ? `${getGreeting()}, ${nome}!` : `${getGreeting()}!`;
+      const bkLbl = document.getElementById('last-backup-label');
+      if (bkLbl) {
+        bkLbl.textContent = config.lastBackupAt
+          ? 'Último: ' + new Date(config.lastBackupAt).toLocaleDateString('pt-BR')
+          : 'Nunca realizado';
+      }
     }
 
     // ================== EVENTOS ==================
-    function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-    function fmtBR(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
     function curEvent() { return events.find(e => e.id === currentEventId) || null; }
     function evLeads() { return leads.filter(l => l.eventId === currentEventId); }
-    // ===== Lead recorrente (mesmo telefone em outros eventos) =====
-    function phoneKey(tel) {
-      let n = onlyNumbers(tel || '');
-      if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
-      if (n.length === 11 && n[2] === '9') n = n.slice(0, 2) + n.slice(3);
-      return n;
-    }
-
-    // eventos DIFERENTES do atual em que esse telefone já apareceu
-    function historicoLead(tel, eventIdAtual, ignoreId) {
-      const key = phoneKey(tel);
-      if (key.length < 10) return [];
-      const vistos = new Map();
-      leads.forEach(l => {
-        if (l.id === ignoreId || l.eventId === eventIdAtual) return;
-        if (phoneKey(l.telefone) !== key) return;
-        const ev = events.find(e => e.id === l.eventId);
-        if (ev) vistos.set(ev.id, { nome: ev.nome, data: ev.data, resultado: l.resultado });
-      });
-      return [...vistos.values()].sort((a, b) => a.data.localeCompare(b.data));
-    }
-
-    function vezesLead(l) { return historicoLead(l.telefone, l.eventId, l.id).length + 1; }
-
-    function badgeRecorrente(l) {
-      const n = vezesLead(l);
-      return n > 1 ? `<span class="badge-rec">🔁 ${n}x</span>` : '';
-    }
 
     let avisoRecAberto = false;
     function toggleAvisoRecorrente() { avisoRecAberto = !avisoRecAberto; atualizarAvisoRecorrente(); }
@@ -1079,13 +1361,13 @@ Até mais!`
 
     function criarEvento() {
       const inp = document.getElementById('ev-nome');
-      const nome = inp.value.trim();
+      const nome = cleanSpaces(inp.value);
       if (!nome) { toast('Digite o nome do evento'); inp.focus(); return; }
       const ev = { id: Date.now().toString(), nome, data: calSel || ymd(new Date()) };
       events.push(ev);
       currentEventId = ev.id;
       eventosPage = 1;
-      save();
+      save({ events: true, current: true });
       inp.value = '';
       toast('Evento criado!');
       showScreen('home');
@@ -1093,7 +1375,7 @@ Até mais!`
 
     function abrirEvento(id) {
       currentEventId = id;
-      save();
+      save({ current: true });
       showScreen('home');
       const ev = events.find(e => e.id === id);
       if (ev) toast(`Evento: ${ev.nome}`);
@@ -1108,7 +1390,7 @@ Até mais!`
       winners = winners.filter(w => !ids.includes(w));
       events = events.filter(x => x.id !== id);
       if (currentEventId === id) currentEventId = ([...events].sort((a, b) => b.data.localeCompare(a.data))[0] || {}).id || null;
-      save();
+      save({ leads: true, winners: true, events: true, current: true });
       renderCalendario();
       toast('Evento excluído');
     }
@@ -1142,7 +1424,12 @@ Até mais!`
     async function exportarPDF(id) {
       const ev = events.find(e => e.id === (id || currentEventId));
       if (!ev) { toast('Crie um evento primeiro'); return; }
-      if (!window.jspdf) { toast('PDF indisponível: abra o app com internet uma vez'); return; }
+      try {
+        await ensurePdfLibs();
+      } catch (e) {
+        toast('PDF indisponível: abra o app com internet uma vez');
+        return;
+      }
       const list = leads.filter(l => l.eventId === ev.id).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
       const vendas = list.filter(l => l.resultado === 'Venda');
       const now = new Date();
@@ -1273,6 +1560,7 @@ Até mais!`
       if (name === 'novo') {
         document.getElementById('input-nome').value = '';
         document.getElementById('input-telefone').value = '';
+        atualizarAvisoTelefone();
         updatePreview();
         editingId = null;
         document.getElementById('novo-title').textContent = 'Novo Lead';
@@ -1285,7 +1573,7 @@ Até mais!`
       if (name === 'home') {
         updateStats();
         renderRecent();
-        loadConfigUI();
+        renderHomeHeader();
       }
     }
 
@@ -1297,7 +1585,8 @@ Até mais!`
     }
 
     function salvarLead() {
-      const nome = document.getElementById('input-nome').value.trim();
+      // Remove espaços duplicados no nome (Item 12)
+      const nome = cleanSpaces(document.getElementById('input-nome').value);
       let telefone = document.getElementById('input-telefone').value.trim();
       const openWA = document.getElementById('toggle-whatsapp').checked;
       if (!curEvent()) { toast('Crie um evento primeiro'); showScreen('eventos'); return; }
@@ -1306,18 +1595,24 @@ Até mais!`
       if (onlyNumbers(telefone).length < 10) { toast('Telefone inválido'); return; }
       telefone = formatPhone(onlyNumbers(telefone));
 
-      const dup = leads.find(l => l.telefone === telefone && l.id !== editingId && l.eventId === currentEventId);
-      if (dup && !confirm(`Esse telefone já está cadastrado (${dup.nome}). Salvar mesmo assim?`)) return;
+      // Duplicado no mesmo evento usa a mesma chave canônica do 9º dígito (Item 2)
+      const keyNova = phoneKey(telefone);
+      const dup = leads.find(l => l.id !== editingId && l.eventId === currentEventId && phoneKey(l.telefone) === keyNova);
+      if (dup && !confirm(`Esse telefone já está cadastrado neste evento (${dup.nome} · ${dup.telefone}). Salvar mesmo assim?`)) return;
 
       const wasEditing = !!editingId;
       const histAnt = wasEditing ? [] : historicoLead(telefone, currentEventId, null);
       let lead = wasEditing ? leads.find(l => l.id === editingId) : null;
-      if (lead) { lead.nome = nome; lead.telefone = telefone; lead.resultado = document.getElementById('input-resultado').value; lead.valor = parseValor(document.getElementById('input-valor').value); }
-      else {
+      if (lead) {
+        lead.nome = nome;
+        lead.telefone = telefone;
+        lead.resultado = document.getElementById('input-resultado').value;
+        lead.valor = parseValor(document.getElementById('input-valor').value);
+      } else {
         lead = { id: Date.now().toString(), nome, telefone, createdAt: new Date().toISOString(), eventId: currentEventId, resultado: 'Pendente', valor: 0 };
         leads.push(lead);
       }
-      const ok = save();
+      const ok = save({ leads: true });
       updateStats();
       if (ok) toast(wasEditing ? 'Lead atualizado!' : (histAnt.length ? `🔁 Lead salvo! Recorrente (${histAnt.length + 1}x)` : 'Lead salvo!'));
 
@@ -1326,14 +1621,26 @@ Até mais!`
       if (wasEditing) { showScreen('leads'); return; }
       document.getElementById('input-nome').value = '';
       document.getElementById('input-telefone').value = '';
+      atualizarAvisoTelefone();
       updatePreview();
       document.getElementById('input-nome').focus();
     }
 
+    // WhatsApp com plano B se pop-up for bloqueado (Item 5)
     function abrirWhatsApp(telefone, msg) {
       const num = onlyNumbers(telefone);
       const full = num.length <= 11 ? '55' + num : num;
-      window.open(`https://wa.me/${full}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      const url = `https://wa.me/${full}?text=${encodeURIComponent(msg)}`;
+      try {
+        const win = window.open(url, '_blank', 'noopener');
+        if (!win || win.closed || typeof win.closed === 'undefined') {
+          toast('Pop-up bloqueado — abrindo WhatsApp nesta aba...');
+          setTimeout(() => { window.location.assign(url); }, 250);
+        }
+      } catch (e) {
+        toast('Abrindo WhatsApp nesta aba...');
+        window.location.assign(url);
+      }
     }
 
     function enviarLead(id, tipo, evNome) {
@@ -1353,6 +1660,7 @@ Até mais!`
       document.getElementById('edit-extra').classList.remove('hidden');
       document.getElementById('input-resultado').value = l.resultado || 'Pendente';
       document.getElementById('input-valor').value = l.valor ? String(l.valor).replace('.', ',') : '';
+      atualizarAvisoTelefone();
       updatePreview();
       updateSaveLabel();
     }
@@ -1361,9 +1669,9 @@ Até mais!`
       if (!confirm('Excluir este lead?')) return;
       leads = leads.filter(l => l.id !== id);
       winners = winners.filter(w => w !== id);
-      save();
+      save({ leads: true, winners: true });
       updateStats();
-      renderLeads();
+      renderLeads(true);
       renderRecent();
       toast('Lead excluído');
     }
@@ -1385,7 +1693,6 @@ Até mais!`
       if (!listEl) return;
 
       const todayStr = ymd(new Date());
-      // Eventos cuja data já passou (ordenados do mais recente para o mais antigo)
       const pastEvents = [...events]
         .filter(e => e.data && e.data < todayStr)
         .sort((a, b) => b.data.localeCompare(a.data));
@@ -1426,16 +1733,16 @@ Até mais!`
       }).join('');
     }
 
-    // um telefone = uma chance; quem já ganhou não concorre de novo
+    // Sorteio usa a mesma chave canônica phoneKey() (Item 2)
     function poolSorteio() {
       const all = evLeads();
-      const winPhones = new Set(all.filter(l => winners.includes(l.id)).map(l => onlyNumbers(l.telefone)));
+      const winKeys = new Set(all.filter(l => winners.includes(l.id)).map(l => phoneKey(l.telefone)));
       const seen = new Set();
       return all.filter(l => {
         if (winners.includes(l.id)) return false;
-        const t = onlyNumbers(l.telefone);
-        if (winPhones.has(t) || seen.has(t)) return false;
-        seen.add(t);
+        const k = phoneKey(l.telefone);
+        if (winKeys.has(k) || seen.has(k)) return false;
+        seen.add(k);
         return true;
       });
     }
@@ -1449,9 +1756,9 @@ Até mais!`
     }
 
     function resetSorteioUI() {
-      const leads = evLeads();
+      const evList = evLeads();
       const pool = poolSorteio();
-      const status = !leads.length ? 'Cadastre leads primeiro' : !pool.length ? 'Todos os leads já foram sorteados' : `Pronto para sortear (${pool.length} concorrendo)`;
+      const status = !evList.length ? 'Cadastre leads primeiro' : !pool.length ? 'Todos os leads já foram sorteados' : `Pronto para sortear (${pool.length} concorrendo)`;
       document.getElementById('sorteio-result').innerHTML = `<div class="w-20 h-20 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-4xl">🎁</div><p class="text-slate-500" id="sorteio-status">${status}</p>`;
       document.getElementById('btn-sortear').disabled = !pool.length;
       renderWinners();
@@ -1461,13 +1768,12 @@ Até mais!`
       if (!confirm('Zerar a lista de ganhadores? Todos voltam a concorrer.')) return;
       const ids = evLeads().map(l => l.id);
       winners = winners.filter(w => !ids.includes(w));
-      save();
+      save({ winners: true });
       resetSorteioUI();
       if (ganhadoresPassadosAberto) renderGanhadoresPassados();
     }
 
     function realizarSorteio() {
-      const leads = evLeads();
       const pool = poolSorteio();
       if (!pool.length || sorteioTimer) return;
       const btn = document.getElementById('btn-sortear');
@@ -1485,7 +1791,7 @@ Até mais!`
         sorteioTimer = null;
         const w = pool[rnd(pool.length)];
         winners.push(w.id);
-        save();
+        save({ winners: true });
         result.innerHTML = `<div class="text-4xl mb-3">🎉</div><p class="text-sm text-accent font-semibold mb-1">Ganhador(a)!</p><p class="text-2xl font-bold text-slate-900">${esc(w.nome)}</p><p class="text-slate-500 mb-4">${esc(w.telefone)}</p><button data-wa-win="${w.id}" class="bg-green-500 text-white px-5 py-2.5 rounded-xl text-sm font-medium">Avisar no WhatsApp</button>`;
         btn.disabled = pool.length < 2;
         renderWinners();
@@ -1495,15 +1801,31 @@ Até mais!`
     }
 
     function csvCell(v) {
+      if (typeof v === 'number') return String(v);
       let t = String(v);
       if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
       return `"${t.replace(/"/g, '""')}"`;
     }
 
-    // ===== Excel formatado (logo, cores do app, filtros) =====
-    async function exportarExcel(forcar) {
-      if (!leads.length) { toast('Nenhum lead para exportar'); return false; }
-      if (!window.ExcelJS) { toast('Excel indisponível: abra o app com internet uma vez'); return false; }
+    function isoToExcelDate(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    // ===== Excel formatado com datas reais e opção evento atual vs todos (Item 14) =====
+    async function exportarExcel(forcar, escopo = 'todos') {
+      const fonteLeads = escopo === 'atual' ? evLeads() : leads;
+      if (!fonteLeads.length) {
+        toast(escopo === 'atual' ? 'Nenhum lead no evento atual' : 'Nenhum lead para exportar');
+        return false;
+      }
+      try {
+        await ensureExcelLib();
+      } catch (e) {
+        toast('Excel indisponível: abra o app com internet uma vez');
+        return false;
+      }
       try {
       const PRIMARY = 'FFE11D48', DARK = 'FF0F172A', GRAY = 'FF64748B', SOFT = 'FFF8FAFC', LINE = 'FFE2E8F0';
       const now = new Date();
@@ -1512,14 +1834,15 @@ Até mais!`
       const ws = wb.addWorksheet('Leads', { views: [{ state: 'frozen', ySplit: 8, showGridLines: false }] });
 
       const cols = [
-        ['Evento', 26], ['Data do evento', 14], ['Nome', 28], ['Telefone', 17], ['Recorrente', 20],
-        ['Resultado', 13], ['Valor', 15], ['Cadastrado em', 18], ['Ganhador', 11]
+        ['Evento', 26], ['Data do evento', 15], ['Nome', 28], ['Telefone', 17], ['Recorrente', 20],
+        ['Resultado', 13], ['Valor', 15], ['Cadastrado em', 19], ['Ganhador', 11]
       ];
       ws.columns = cols.map(c => ({ width: c[1] }));
       const nCols = cols.length;
 
-      const list = [...leads].sort((a, b) => {
-        const ea = events.find(e => e.id === a.eventId) || {}, eb = events.find(e => e.id === b.eventId) || {};
+      const evMap = new Map(events.map(e => [e.id, e]));
+      const list = [...fonteLeads].sort((a, b) => {
+        const ea = evMap.get(a.eventId) || {}, eb = evMap.get(b.eventId) || {};
         return (eb.data || '').localeCompare(ea.data || '') || a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
       });
       const vendas = list.filter(l => l.resultado === 'Venda');
@@ -1541,7 +1864,7 @@ Até mais!`
       t1.value = empresa || 'LeadStand';
       t1.font = { name: 'Calibri', size: 11, bold: true, color: { argb: PRIMARY } };
       const t2 = ws.getCell(2, tituloCol);
-      t2.value = 'Relatório de Leads';
+      t2.value = escopo === 'atual' && curEvent() ? `Relatório – ${curEvent().nome}` : 'Relatório de Leads';
       t2.font = { name: 'Calibri', size: 16, bold: true, color: { argb: DARK } };
       const t3 = ws.getCell(3, tituloCol);
       t3.value = 'Gerado em ' + fmtBR(ymd(now)) + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -1553,7 +1876,7 @@ Até mais!`
         ['RECORRENTES', list.filter(l => vezesLead(l) > 1).length],
         ['AGENDADOS', list.filter(l => l.resultado === 'Agendado').length],
         ['VENDAS', vendas.length],
-        ['VALOR TOTAL', brl(vendas.reduce((t, l) => t + (l.valor || 0), 0))]
+        ['VALOR TOTAL', vendas.reduce((t, l) => t + (l.valor || 0), 0)]
       ];
       const colsResumo = [1, 3, 4, 6, 7];
       resumo.forEach((r, i) => {
@@ -1562,6 +1885,7 @@ Até mais!`
         lab.value = r[0]; val.value = r[1];
         lab.font = { name: 'Calibri', size: 8, bold: true, color: { argb: GRAY } };
         val.font = { name: 'Calibri', size: 13, bold: true, color: { argb: i === 1 ? 'FFB45309' : DARK } };
+        if (i === 4) val.numFmt = '"R$" #,##0.00';
         [lab, val].forEach(x => {
           x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SOFT } };
           x.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
@@ -1593,28 +1917,33 @@ Até mais!`
       });
       wh.getRow(1).height = 22;
 
+      const winSet = new Set(winners);
+
       list.forEach((l, idx) => {
-        const e = events.find(x => x.id === l.eventId) || {};
+        const e = evMap.get(l.eventId) || {};
         const v = vezesLead(l);
         const hist = historicoLead(l.telefone, l.eventId, l.id);
         let faixaHist = null;
         if (hist.length) {
           const ini = wh.rowCount + 1;
           [...hist].reverse().forEach(h => {
-            const r = wh.addRow([l.nome, l.telefone, h.nome, fmtBR(h.data), h.resultado || 'Pendente', `${h.nome} · ${fmtBR(h.data)} · ${h.resultado || 'Pendente'}`]);
+            const r = wh.addRow([l.nome, l.telefone, h.nome, isoToExcelDate(h.data), h.resultado || 'Pendente', `${h.nome} · ${fmtBR(h.data)} · ${h.resultado || 'Pendente'}`]);
             r.eachCell({ includeEmpty: true }, c => {
               c.font = { name: 'Calibri', size: 10, color: { argb: DARK } };
               c.alignment = { vertical: 'middle', indent: 1 };
               c.border = { bottom: { style: 'thin', color: { argb: LINE } } };
             });
             r.getCell(2).numFmt = '@';
+            r.getCell(4).numFmt = 'dd/mm/yyyy';
           });
           faixaHist = `'Histórico'!$F$${ini}:$F$${wh.rowCount}`;
         }
+        const evDateObj = isoToExcelDate(e.data);
+        const createdObj = l.createdAt ? new Date(l.createdAt) : null;
         const row = ws.addRow([
-          e.nome || '', e.data ? fmtBR(e.data) : '', l.nome, l.telefone, v > 1 ? `Recorrente (${v}x) ▾` : '',
+          e.nome || '', evDateObj, l.nome, l.telefone, v > 1 ? `Recorrente (${v}x) ▾` : '',
           l.resultado || 'Pendente', l.valor ? Number(l.valor) : null,
-          new Date(l.createdAt).toLocaleString('pt-BR'), winners.includes(l.id) ? 'Sim' : ''
+          createdObj, winSet.has(l.id) ? 'Sim' : ''
         ]);
         row.height = 19;
         row.eachCell({ includeEmpty: true }, (cell, c) => {
@@ -1623,8 +1952,10 @@ Até mais!`
           cell.border = { bottom: { style: 'thin', color: { argb: LINE } } };
           if (idx % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SOFT } };
         });
+        row.getCell(2).numFmt = 'dd/mm/yyyy';
         row.getCell(4).numFmt = '@';
         row.getCell(7).numFmt = '"R$" #,##0.00';
+        row.getCell(8).numFmt = 'dd/mm/yyyy hh:mm';
         const rec = row.getCell(5);
         if (v > 1) {
           rec.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFB45309' } };
@@ -1653,7 +1984,10 @@ Até mais!`
 
       const buf = await wb.xlsx.writeBuffer();
       const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      await entregarArquivo(blob, `leads_todos_eventos_${ymd(now)}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', forcar);
+      const slug = escopo === 'atual' && curEvent()
+        ? curEvent().nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '')
+        : 'todos_eventos';
+      await entregarArquivo(blob, `leads_${slug}_${ymd(now)}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', forcar);
       return true;
       } catch (e) {
         console.error(e);
@@ -1662,22 +1996,99 @@ Até mais!`
       }
     }
 
+    // CSV com valor numérico puro (Item 15)
     function exportarPlanilha(forcar) {
       if (!leads.length) { toast('Nenhum lead para exportar'); return false; }
+      const evMap = new Map(events.map(e => [e.id, e]));
+      const winSet = new Set(winners);
       const rows = [
         ['Evento', 'Data do evento', 'Nome', 'Telefone', 'Resultado', 'Valor', 'Cadastrado em', 'Ganhador', 'Recorrente'],
-        ...leads.map(l => { const e = events.find(x => x.id === l.eventId) || {}; return [e.nome || '', e.data ? fmtBR(e.data) : '', l.nome, l.telefone, l.resultado || 'Pendente', l.valor ? brl(l.valor) : '', new Date(l.createdAt).toLocaleString('pt-BR'), winners.includes(l.id) ? 'Sim' : '', vezesLead(l) > 1 ? `Sim (${vezesLead(l)}x)` : '']; })
+        ...leads.map(l => {
+          const e = evMap.get(l.eventId) || {};
+          return [
+            e.nome || '',
+            e.data ? fmtBR(e.data) : '',
+            l.nome,
+            l.telefone,
+            l.resultado || 'Pendente',
+            l.valor ? Number(l.valor) : '',
+            new Date(l.createdAt).toLocaleString('pt-BR'),
+            winSet.has(l.id) ? 'Sim' : '',
+            vezesLead(l) > 1 ? `Sim (${vezesLead(l)}x)` : ''
+          ];
+        })
       ];
       const csv = rows.map(r => r.map(csvCell).join(';')).join('\n');
       const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
-      const slug = 'todos_eventos';
-      entregarArquivo(blob, `leads_${slug}_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;', forcar);
+      entregarArquivo(blob, `leads_todos_eventos_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;', forcar);
       return true;
     }
 
+    // ================== BACKUP COMPLETO (.JSON) E RESTAURAÇÃO (ITEM 4) ==================
+    async function exportarBackupJSON(forcar) {
+      const payload = {
+        app: 'LeadStand',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: {
+          leads,
+          events,
+          winners,
+          currentEventId,
+          config
+        }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const nomeArq = `leadstand_backup_${ymd(new Date())}.json`;
+      await entregarArquivo(blob, nomeArq, 'application/json', forcar);
+      config.lastBackupAt = Date.now();
+      save({ config: true });
+      const bkLbl = document.getElementById('last-backup-label');
+      if (bkLbl) bkLbl.textContent = 'Último: hoje';
+      renderHomeHeader();
+      return true;
+    }
+
+    function restaurarBackupJSON(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          const d = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+          if (!d || !Array.isArray(d.leads) || !Array.isArray(d.events)) {
+            toast('Arquivo de backup inválido.');
+            return;
+          }
+          if (!confirm(`Restaurar backup com ${d.leads.length} lead(s) e ${d.events.length} evento(s)? Os dados atuais deste aparelho serão substituídos.`)) {
+            return;
+          }
+          leads = d.leads;
+          events = d.events;
+          winners = Array.isArray(d.winners) ? d.winners : [];
+          currentEventId = d.currentEventId || (events[0] && events[0].id) || null;
+          if (d.config && typeof d.config === 'object') {
+            config = { ...defaultConfig, ...d.config, lastBackupAt: Date.now() };
+          }
+          save();
+          loadConfigUI();
+          renderHomeHeader();
+          updateStats();
+          renderRecent();
+          toast('Backup restaurado com sucesso!');
+          showScreen('home');
+        } catch (e) {
+          toast('Não foi possível ler o arquivo JSON.');
+        }
+      };
+      reader.onerror = () => toast('Erro ao abrir o arquivo.');
+      reader.readAsText(file);
+    }
+
     async function fazerBackup() {
-      if (window.ExcelJS && await exportarExcel(true)) return 'Excel';
-      return exportarPlanilha(true) ? 'CSV' : null;
+      await exportarBackupJSON(true);
+      if (await exportarExcel(true, 'todos')) return 'JSON + Excel';
+      return exportarPlanilha(true) ? 'JSON + CSV' : 'JSON';
     }
 
     function precisaOnboarding() {
@@ -1703,19 +2114,20 @@ Até mais!`
     }
 
     function salvarOnboarding() {
-      const nome = document.getElementById('onb-nome')?.value.trim();
+      const nome = cleanSpaces(document.getElementById('onb-nome')?.value);
       if (!nome) {
         toast('Digite seu nome');
         document.getElementById('onb-nome')?.focus();
         return;
       }
       config.nome = nome;
-      config.imob = document.getElementById('onb-imob')?.value.trim() || '';
+      config.imob = cleanSpaces(document.getElementById('onb-imob')?.value);
       config.logo = logoDraft.onb || '';
       config.onboarded = true;
-      save();
+      save({ config: true });
       esconderOnboarding();
       loadConfigUI();
+      renderHomeHeader();
       toast(`Bem-vindo(a), ${nome}!`);
       showScreen('home');
       if (!events.length) {
@@ -1724,8 +2136,8 @@ Até mais!`
     }
 
     function salvarConfig() {
-      config.nome = document.getElementById('cfg-nome').value.trim() || config.nome || '';
-      config.imob = document.getElementById('cfg-imob').value.trim() || '';
+      config.nome = cleanSpaces(document.getElementById('cfg-nome').value) || config.nome || '';
+      config.imob = cleanSpaces(document.getElementById('cfg-imob').value) || '';
       config.logo = logoDraft.cfg || '';
       const taM = document.getElementById('cfg-mensagem'), taG = document.getElementById('cfg-msg-ganhador');
       taM.value = normalizarVars(taM.value);
@@ -1737,17 +2149,23 @@ Até mais!`
       config.mensagem = taM.value || defaultConfig.mensagem;
       config.msgGanhador = taG.value || defaultConfig.msgGanhador;
       if (config.nome) config.onboarded = true;
-      save();
+      save({ config: true });
       loadConfigUI();
+      renderHomeHeader();
       toast('Configurações salvas!');
       showScreen('home');
     }
 
+    // Confirmação explícita depois do backup antes de apagar tudo (Item 3)
     async function limparTudo() {
-      if (!confirm('Tem certeza? Todos os leads E eventos serão apagados (um backup será baixado antes: Excel, ou CSV se estiver sem internet).')) return;
-      if (leads.length) {
-        const tipo = await fazerBackup();
-        if (!tipo) { toast('Backup falhou. Nada foi apagado.'); return; }
+      if (!confirm('Passo 1 de 2: Vamos baixar um backup completo (.json) e a planilha antes de apagar todos os leads e eventos. Continuar?')) return;
+      if (leads.length || events.length) {
+        await fazerBackup();
+        const confirmou = confirm('Passo 2 de 2: O arquivo de backup foi salvo no seu aparelho?\n\nClique em OK SOMENTE se o arquivo já estiver salvo para apagar tudo permanentemente.');
+        if (!confirmou) {
+          toast('Operação cancelada. Seus dados continuam salvos.');
+          return;
+        }
       }
       leads = [];
       winners = [];
@@ -1756,27 +2174,33 @@ Até mais!`
       save();
       updateStats();
       renderRecent();
-      toast('Leads limpos');
+      renderHomeHeader();
+      toast('Leads e eventos limpos');
       showScreen('home');
     }
 
     // ================== INIT ==================
     document.getElementById('input-telefone')?.addEventListener('input', e => {
       e.target.value = formatPhone(e.target.value);
+      atualizarAvisoTelefone();
       atualizarAvisoRecorrente();
     });
     document.getElementById('input-nome')?.addEventListener('input', updatePreview);
     document.getElementById('onb-logo')?.addEventListener('change', e => lerImagemLogo(e.target.files?.[0], 'onb'));
     document.getElementById('cfg-logo')?.addEventListener('change', e => lerImagemLogo(e.target.files?.[0], 'cfg'));
+    document.getElementById('input-restore-json')?.addEventListener('change', e => {
+      restaurarBackupJSON(e.target.files?.[0]);
+      e.target.value = '';
+    });
     document.getElementById('toggle-dark-mode')?.addEventListener('change', e => toggleDarkMode(e.target.checked));
 
     try { navigator.storage?.persist?.(); } catch (e) {}
-    loadConfigUI();
+    renderHomeHeader();
     updateStats();
     renderRecent();
     const tgl = document.getElementById('toggle-whatsapp');
     tgl.checked = config.autoWA !== false;
-    tgl.addEventListener('change', () => { config.autoWA = tgl.checked; save(); updateSaveLabel(); });
+    tgl.addEventListener('change', () => { config.autoWA = tgl.checked; save({ config: true }); updateSaveLabel(); });
     document.getElementById('onb-nome')?.addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); document.getElementById('onb-imob')?.focus(); }
     });
@@ -1914,20 +2338,23 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       showScreen(location.hash.slice(1) || (events.length ? 'home' : 'eventos'), true);
     }
 
-    // ===== intro =====
+    // ===== intro (mais curta: ~1.2s + registra timestamp) =====
     (function () {
       const el = document.getElementById('splash');
       if (!el) return;
-      try { sessionStorage.setItem('ls_splash', '1'); } catch (e) {}
+      try {
+        sessionStorage.setItem('ls_splash', '1');
+        localStorage.setItem('ls_splash_ts', String(Date.now()));
+      } catch (e) {}
       const nome = (config.nome || '').trim();
       document.getElementById('splash-sub').textContent =
         nome ? getGreeting() + ', ' + nome : getGreeting();
       document.getElementById('splash-imob').textContent = config.imob || '';
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       let done = false;
-      const close = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 500); };
+      const close = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 350); };
       el.addEventListener('click', close);
-      setTimeout(close, reduce ? 1000 : 3000);
+      setTimeout(close, reduce ? 500 : 1200);
     })();
   </script>
 </body>
