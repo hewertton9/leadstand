@@ -243,7 +243,7 @@
         <div>
           <label for="input-telefone" class="block text-sm font-medium text-slate-700 mb-1.5">Telefone (WhatsApp)</label>
           <input type="tel" id="input-telefone" placeholder="(43) 99999-9999" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base" inputmode="numeric" autocomplete="off" />
-          <p id="aviso-recorrente" class="hidden mt-2 text-xs font-medium rounded-lg px-3 py-2"></p>
+          <div id="aviso-recorrente" class="hidden mt-2 text-xs font-medium rounded-lg overflow-hidden"></div>
         </div>
         <div id="edit-extra" class="hidden"><div class="grid grid-cols-2 gap-3">
           <div><label for="input-resultado" class="block text-sm font-medium text-slate-700 mb-1.5">Resultado</label>
@@ -845,17 +845,28 @@ Até mais!`
       return n > 1 ? `<span class="badge-rec">🔁 ${n}x</span>` : '';
     }
 
+    let avisoRecAberto = false;
+    function toggleAvisoRecorrente() { avisoRecAberto = !avisoRecAberto; atualizarAvisoRecorrente(); }
+
     function atualizarAvisoRecorrente() {
       const el = document.getElementById('aviso-recorrente');
       if (!el) return;
       const tel = document.getElementById('input-telefone').value;
       const hist = historicoLead(tel, currentEventId, editingId);
-      if (!hist.length) { el.classList.add('hidden'); el.textContent = ''; return; }
-      const ult = hist[hist.length - 1];
-      const ultTxt = ult.nome + ' (' + fmtBR(ult.data) + ')';
-      el.textContent = hist.length === 1
-        ? `🔁 Lead recorrente! Já esteve em: ${ultTxt}`
-        : `🔁 Lead recorrente! Já esteve em ${hist.length} eventos. Último: ${ultTxt}`;
+      if (!hist.length) { el.classList.add('hidden'); el.innerHTML = ''; avisoRecAberto = false; return; }
+      const titulo = hist.length === 1 ? 'Lead recorrente! Já esteve em 1 evento' : `Lead recorrente! Já esteve em ${hist.length} eventos`;
+      const cor = r => r === 'Venda' ? '#15803D' : r === 'Agendado' ? '#B45309' : '#64748B';
+      const itens = [...hist].reverse().map(h => `
+        <li class="flex items-center justify-between gap-2 py-1.5 border-t" style="border-color:rgba(180,83,9,.2)">
+          <span class="min-w-0"><span class="font-semibold">${esc(h.nome)}</span> <span class="opacity-75">· ${fmtBR(h.data)}</span></span>
+          <span class="font-semibold whitespace-nowrap" style="color:${cor(h.resultado)}">${esc(h.resultado || 'Pendente')}</span>
+        </li>`).join('');
+      el.innerHTML = `
+        <button type="button" onclick="toggleAvisoRecorrente()" aria-expanded="${avisoRecAberto}" class="w-full flex items-center justify-between gap-2 px-3 py-2 text-left">
+          <span>🔁 ${titulo}${avisoRecAberto ? '' : ' · <u>toque para ver</u>'}</span>
+          <span aria-hidden="true">${avisoRecAberto ? '▴' : '▾'}</span>
+        </button>
+        ${avisoRecAberto ? `<ul class="px-3 pb-2">${itens}</ul>` : ''}`;
       el.classList.remove('hidden');
     }
 
