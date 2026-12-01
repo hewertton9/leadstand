@@ -141,11 +141,8 @@
   <script>
     // Pula a splash se já foi vista na sessão ou nos últimos 30 minutos
     try {
-      const last = Number(localStorage.getItem('ls_splash_ts') || 0);
-      if (sessionStorage.getItem('ls_splash') || (Date.now() - last < 30 * 60 * 1000)) {
-        document.getElementById('splash').remove();
-      }
-    } catch (e) {}
+  localStorage.setItem('ls_splash_ts', String(Date.now()));
+} catch (e) {}
   </script>
 
   <!-- ========== HEADER ========== -->
