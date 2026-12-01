@@ -68,6 +68,12 @@
     html.dark input,
     html.dark textarea,
     html.dark select { background-color: #1e293b; color: #f8fafc; border-color: #334155; }
+    .var-chip { padding:7px 11px; border-radius:10px; background:#FFF1F2; color:#BE123C; font-size:12px; font-weight:600; border:1px solid #FECDD3; }
+    .var-chip:active { transform: scale(.96); }
+    html.dark .var-chip { background: rgba(244,63,94,.14); color:#fda4af; border-color: rgba(244,63,94,.3); }
+    .msg-warn { background:#FEF3C7; color:#92400E; border-radius:10px; padding:8px 10px; font-size:12px; line-height:1.4; }
+    html.dark .msg-warn { background: rgba(245,158,11,.14); color:#fde68a; }
+    html.dark .msg-prev,
     html.dark #msg-preview { background-color: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.25); color: #e2e8f0; }
     html.dark #today-banner { background-color: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.35); }
     html.dark #today-banner p { color: #fde68a; }
@@ -370,11 +376,11 @@
         <div class="bg-white rounded-2xl p-5 card space-y-4">
           <div>
             <label for="cfg-nome" class="block text-sm font-medium text-slate-700 mb-1.5">Seu nome</label>
-            <input type="text" id="cfg-nome" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50" placeholder="Seu nome" />
+            <input type="text" id="cfg-nome" oninput="cfgMsgAtualiza('mensagem');cfgMsgAtualiza('ganhador')" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50" placeholder="Seu nome" />
           </div>
           <div>
             <label for="cfg-imob" class="block text-sm font-medium text-slate-700 mb-1.5">Nome da empresa (opcional)</label>
-            <input type="text" id="cfg-imob" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50" placeholder="Ex: Minha Empresa" />
+            <input type="text" id="cfg-imob" oninput="cfgMsgAtualiza('mensagem');cfgMsgAtualiza('ganhador')" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50" placeholder="Ex: Minha Empresa" />
           </div>
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1.5">Logo da empresa <span class="text-slate-400 font-normal">(opcional · sai no PDF)</span></label>
@@ -393,12 +399,22 @@
 
         <div class="bg-white rounded-2xl p-5 card">
           <label class="block text-sm font-medium text-slate-700 mb-2">Mensagem automática do WhatsApp</label>
-          <p class="text-xs text-slate-500 mb-2">Variáveis: <code class="bg-slate-100 px-1 rounded">[Nome] [SeuNome] [Empresa] [Evento]</code></p>
-          <textarea id="cfg-mensagem" rows="6" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base leading-relaxed"></textarea>
+          <p class="text-xs text-slate-500 mb-2">Toque numa variável para inserir no texto. Na hora do envio ela é trocada pelo dado real.</p>
+          <div class="flex flex-wrap gap-1.5 mb-2" data-chips="cfg-mensagem"></div>
+          <textarea id="cfg-mensagem" rows="6" oninput="cfgMsgAtualiza('mensagem')" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base leading-relaxed"></textarea>
+          <div id="cfg-warn-mensagem" class="hidden msg-warn mt-2"></div>
+          <p class="text-xs text-slate-500 mt-3 mb-1">Como vai chegar para o lead:</p>
+          <div id="cfg-prev-mensagem" class="msg-prev bg-green-50 border border-green-100 rounded-xl p-3 text-sm text-slate-700 whitespace-pre-wrap"></div>
+          <button type="button" onclick="restaurarMsg('mensagem')" class="mt-3 text-xs text-slate-500 underline">Restaurar mensagem padrão</button>
         </div>
         <div class="bg-white rounded-2xl p-5 card">
           <label for="cfg-msg-ganhador" class="block text-sm font-medium text-slate-700 mb-2">Mensagem para o ganhador do sorteio</label>
-          <textarea id="cfg-msg-ganhador" rows="4" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base leading-relaxed"></textarea>
+          <div class="flex flex-wrap gap-1.5 mb-2" data-chips="cfg-msg-ganhador"></div>
+          <textarea id="cfg-msg-ganhador" rows="4" oninput="cfgMsgAtualiza('ganhador')" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base leading-relaxed"></textarea>
+          <div id="cfg-warn-ganhador" class="hidden msg-warn mt-2"></div>
+          <p class="text-xs text-slate-500 mt-3 mb-1">Como vai chegar para o ganhador:</p>
+          <div id="cfg-prev-ganhador" class="msg-prev bg-green-50 border border-green-100 rounded-xl p-3 text-sm text-slate-700 whitespace-pre-wrap"></div>
+          <button type="button" onclick="restaurarMsg('ganhador')" class="mt-3 text-xs text-slate-500 underline">Restaurar mensagem padrão</button>
         </div>
 
         <button onclick="salvarConfig()" class="btn-primary w-full text-white font-semibold py-4 rounded-xl">
@@ -551,9 +567,74 @@ Até mais!`
       return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    // ===== Variáveis das mensagens =====
+    const VAR_CANON = { nome: 'Nome', seunome: 'SeuNome', imob: 'Imob', empresa: 'Empresa', evento: 'Evento' };
+    const VAR_CHIPS = [['Nome', 'Nome do lead'], ['SeuNome', 'Seu nome'], ['Empresa', 'Empresa'], ['Evento', 'Evento']];
+
+    // corrige erros comuns: [nome], [ Nome ], {Nome} -> [Nome]
+    function normalizarVars(t) {
+      return String(t || '').replace(/[\[{]\s*(nome|seunome|imob|empresa|evento)\s*[\]}]/gi, (_, k) => '[' + VAR_CANON[k.toLowerCase()] + ']');
+    }
+
     function fill(tpl, nome) {
       const map = { Nome: nome, SeuNome: config.nome || 'Você', Imob: config.imob, Empresa: config.imob, Evento: (curEvent() || {}).nome || '' };
-      return tpl.replace(/\[(Nome|SeuNome|Imob|Empresa|Evento)\]/g, (_, k) => map[k]);
+      return normalizarVars(tpl).replace(/\[(Nome|SeuNome|Imob|Empresa|Evento)\]/g, (_, k) => map[k]);
+    }
+
+    function problemasMsg(t) {
+      const n = normalizarVars(t);
+      const out = [];
+      if (!/\[Nome\]/.test(n)) out.push('Falta <b>[Nome]</b>: a mensagem não vai citar o nome do lead.');
+      if ((n.match(/\[/g) || []).length !== (n.match(/\]/g) || []).length) out.push('Tem um colchete <b>[</b> ou <b>]</b> sobrando ou faltando. Alguma variável pode ter ficado quebrada.');
+      const desconhecidas = [...new Set((n.match(/\[[^\]\n]{1,30}\]/g) || []).filter(x => !/^\[(Nome|SeuNome|Imob|Empresa|Evento)\]$/.test(x)))];
+      if (desconhecidas.length) out.push(`<b>${desconhecidas.map(esc).join(' ')}</b> não é uma variável válida e iria como texto para o lead.`);
+      if (/\[(Empresa|Imob)\]/.test(n) && !(document.getElementById('cfg-imob')?.value || config.imob || '').trim()) out.push('Você usou <b>[Empresa]</b>, mas o campo Empresa está vazio acima.');
+      return out;
+    }
+
+    function fillPrev(tpl) {
+      const map = {
+        Nome: 'Maria',
+        SeuNome: (document.getElementById('cfg-nome')?.value || config.nome || '').trim() || 'Você',
+        Empresa: (document.getElementById('cfg-imob')?.value || config.imob || '').trim(),
+        Evento: (curEvent() || {}).nome || 'Nome do evento'
+      };
+      map.Imob = map.Empresa;
+      return normalizarVars(tpl).replace(/\[(Nome|SeuNome|Imob|Empresa|Evento)\]/g, (_, k) => map[k]);
+    }
+
+    function cfgMsgAtualiza(campo) {
+      const ta = document.getElementById(campo === 'mensagem' ? 'cfg-mensagem' : 'cfg-msg-ganhador');
+      const prev = document.getElementById('cfg-prev-' + campo);
+      const warn = document.getElementById('cfg-warn-' + campo);
+      if (!ta || !prev || !warn) return;
+      prev.textContent = fillPrev(ta.value);
+      const pr = problemasMsg(ta.value);
+      if (pr.length) { warn.innerHTML = pr.map(x => '⚠️ ' + x).join('<br>'); warn.classList.remove('hidden'); }
+      else { warn.classList.add('hidden'); warn.innerHTML = ''; }
+    }
+
+    function renderVarChips() {
+      document.querySelectorAll('[data-chips]').forEach(box => {
+        const alvo = box.getAttribute('data-chips');
+        box.innerHTML = VAR_CHIPS.map(([k, lab]) => `<button type="button" class="var-chip" onclick="inserirVar('${alvo}','[${k}]')">+ ${lab}</button>`).join('');
+      });
+    }
+
+    function inserirVar(id, v) {
+      const ta = document.getElementById(id);
+      const a = ta.selectionStart != null ? ta.selectionStart : ta.value.length;
+      const b = ta.selectionEnd != null ? ta.selectionEnd : a;
+      ta.setRangeText(v, a, b, 'end');
+      ta.focus();
+      cfgMsgAtualiza(id === 'cfg-mensagem' ? 'mensagem' : 'ganhador');
+    }
+
+    function restaurarMsg(campo) {
+      if (!confirm('Restaurar a mensagem padrão? O texto atual será substituído.')) return;
+      const ta = document.getElementById(campo === 'mensagem' ? 'cfg-mensagem' : 'cfg-msg-ganhador');
+      ta.value = campo === 'mensagem' ? defaultConfig.mensagem : defaultConfig.msgGanhador;
+      cfgMsgAtualiza(campo);
     }
 
     function norm(str) {
@@ -801,6 +882,9 @@ Até mais!`
       setLogoPreview('cfg', config.logo || '');
       document.getElementById('cfg-mensagem').value = config.mensagem;
       document.getElementById('cfg-msg-ganhador').value = config.msgGanhador;
+      renderVarChips();
+      cfgMsgAtualiza('mensagem');
+      cfgMsgAtualiza('ganhador');
       document.getElementById('event-name').textContent = curEvent() ? curEvent().nome : 'Nenhum evento';
       document.getElementById('event-date').textContent = curEvent() ? fmtBR(curEvent().data) : '';
       document.getElementById('today-banner').classList.toggle('hidden', events.some(e => e.data === ymd(new Date())));
@@ -1542,8 +1626,15 @@ Até mais!`
       config.nome = document.getElementById('cfg-nome').value.trim() || config.nome || '';
       config.imob = document.getElementById('cfg-imob').value.trim() || '';
       config.logo = logoDraft.cfg || '';
-      config.mensagem = document.getElementById('cfg-mensagem').value || defaultConfig.mensagem;
-      config.msgGanhador = document.getElementById('cfg-msg-ganhador').value || defaultConfig.msgGanhador;
+      const taM = document.getElementById('cfg-mensagem'), taG = document.getElementById('cfg-msg-ganhador');
+      taM.value = normalizarVars(taM.value);
+      taG.value = normalizarVars(taG.value);
+      const avisos = [];
+      if (taM.value.trim()) problemasMsg(taM.value).forEach(x => avisos.push('Mensagem do lead: ' + x.replace(/<[^>]+>/g, '')));
+      if (taG.value.trim()) problemasMsg(taG.value).forEach(x => avisos.push('Mensagem do ganhador: ' + x.replace(/<[^>]+>/g, '')));
+      if (avisos.length && !confirm('⚠️ Antes de salvar:\n\n• ' + avisos.join('\n• ') + '\n\nSalvar mesmo assim?')) { cfgMsgAtualiza('mensagem'); cfgMsgAtualiza('ganhador'); return; }
+      config.mensagem = taM.value || defaultConfig.mensagem;
+      config.msgGanhador = taG.value || defaultConfig.msgGanhador;
       if (config.nome) config.onboarded = true;
       save();
       loadConfigUI();
